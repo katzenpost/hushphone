@@ -4930,7 +4930,7 @@ checksum = "5be167a7af36ee22fe3115051bc51f6e6c7054c9348e28deb4f49bd6f705a315"
 [[package]]
 name = "pigeonhole_protocols"
 version = "0.1.0"
-source = "git+https://github.com/katzenpost/pigeonhole_protocols?rev=6c87a34d5d40ae42e27faa8dcf5132b75f0f2d2b#6c87a34d5d40ae42e27faa8dcf5132b75f0f2d2b"
+source = "git+https://github.com/katzenpost/pigeonhole_protocols?rev=a015d1ff3dabdc431e608e79f0c10dce4aef2381#a015d1ff3dabdc431e608e79f0c10dce4aef2381"
 dependencies = [
  "base64 0.22.1",
  "blake2",
@@ -5617,7 +5617,7 @@ dependencies = [
 [[package]]
 name = "reticulum-announce"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 dependencies = [
  "reticulum-id",
  "reticulum-packet",
@@ -5626,27 +5626,27 @@ dependencies = [
 [[package]]
 name = "reticulum-arena"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 
 [[package]]
 name = "reticulum-bz2"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 
 [[package]]
 name = "reticulum-cbor"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 
 [[package]]
 name = "reticulum-channel"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 
 [[package]]
 name = "reticulum-client"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 dependencies = [
  "getrandom 0.3.4",
  "reticulum-announce",
@@ -5666,22 +5666,22 @@ dependencies = [
 [[package]]
 name = "reticulum-engage"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 
 [[package]]
 name = "reticulum-hdlc"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 
 [[package]]
 name = "reticulum-hex"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 
 [[package]]
 name = "reticulum-id"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 dependencies = [
  "ed25519-dalek 2.2.0",
  "getrandom 0.3.4",
@@ -5694,12 +5694,12 @@ dependencies = [
 [[package]]
 name = "reticulum-iface"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 
 [[package]]
 name = "reticulum-ip-iface"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 dependencies = [
  "reticulum-hdlc",
  "reticulum-iface",
@@ -5710,7 +5710,7 @@ dependencies = [
 [[package]]
 name = "reticulum-link"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 dependencies = [
  "aes 0.8.4",
  "cbc",
@@ -5728,7 +5728,7 @@ dependencies = [
 [[package]]
 name = "reticulum-lxmf"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 dependencies = [
  "hkdf",
  "reticulum-id",
@@ -5739,17 +5739,17 @@ dependencies = [
 [[package]]
 name = "reticulum-msgpack"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 
 [[package]]
 name = "reticulum-packet"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 
 [[package]]
 name = "reticulum-resource"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 dependencies = [
  "reticulum-bz2",
  "reticulum-msgpack",
@@ -5760,7 +5760,7 @@ dependencies = [
 [[package]]
 name = "reticulum-router"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 dependencies = [
  "reticulum-announce",
  "reticulum-arena",
@@ -5775,7 +5775,7 @@ dependencies = [
 [[package]]
 name = "reticulum-rrc"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 dependencies = [
  "reticulum-cbor",
  "reticulum-hex",
@@ -5786,7 +5786,7 @@ dependencies = [
 [[package]]
 name = "reticulum-transport"
 version = "0.1.0"
-source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=6669dc5d220e647510701599ed0292d4abd38715#6669dc5d220e647510701599ed0292d4abd38715"
+source = "git+https://git.emcomm.cc/berlinmesh/reticulum?rev=40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624#40cf0fec806b9bb6e9db8b5e5df9bb4b6cb43624"
 dependencies = [
  "reticulum-announce",
  "reticulum-arena",
