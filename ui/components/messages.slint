@@ -366,6 +366,28 @@ export component MessageRow {
     in property <LineItem> line;
     private property <color> ink: line.mine ? Theme.mine-text : Theme.text;
     private property <color> meta: line.mine ? Theme.mine-meta : Theme.text-faint;
+    // A text message's selection, as byte offsets into its text as shown, and whether its text
+    // has the focus: the user tapped or selected in it.
+    private property <int> anchor;
+    private property <int> cursor;
+    private property <bool> focused;
+    private property <bool> selected: root.line.kind == LineKind.text && root.anchor != root.cursor;
+    // Shown for a moment once the message, or a part of it, is on the clipboard.
+    private property <bool> copied;
+
+    // Only ever on the user's asking: the host puts it on the clipboard as it does a voucher code.
+    function copy-message() {
+        root.copied = Actions.copy-message(root.line.id);
+    }
+    function copy-selection() {
+        root.copied = Actions.copy-selection(root.line.text, root.anchor, root.cursor);
+    }
+
+    Timer {
+        interval: 1500ms;
+        running: root.copied;
+        triggered => { root.copied = false; }
+    }
 
     accessible-role: list-item;
     accessible-label: (line.mine ? "you" : line.from) + ": " + (line.kind == LineKind.voice ? "voice message " + line.duration : line.kind == LineKind.file ? "file " + line.file-name : line.kind == LineKind.poll ? "poll " + line.text : line.text);
@@ -435,6 +457,23 @@ export component MessageRow {
                 // Content stays inside its bubble.
                 clip: true;
 
+                // Right-click, or a long press on Android, anywhere on a text message. Behind the
+                // content, so the text and the controls take their own presses first.
+                ContextMenuArea {
+                    enabled: root.line.kind == LineKind.text;
+                    Menu {
+                        MenuItem {
+                            title: "Copy";
+                            enabled: root.selected;
+                            activated => { root.copy-selection(); }
+                        }
+                        MenuItem {
+                            title: "Copy message";
+                            activated => { root.copy-message(); }
+                        }
+                    }
+                }
+
                 VerticalLayout {
                     padding-left: Theme.s3;
                     padding-right: Theme.s3;
@@ -443,13 +482,38 @@ export component MessageRow {
                     spacing: Theme.s1;
 
                     // Read-only TextInput rather than Text so the message can be selected and copied.
-                    if root.line.kind == LineKind.text: TextInput {
-                        text: root.line.text;
-                        read-only: true;
-                        single-line: false;
-                        color: root.ink;
-                        font-size: Theme.fs-body;
-                        wrap: word-wrap;
+                    // Copying goes through the host, as a voucher code does, rather than the toolkit's
+                    // own clipboard: Ctrl+C takes the selection, or the whole message with none.
+                    if root.line.kind == LineKind.text: FocusScope {
+                        focus-on-click: false;
+                        capture-key-pressed(e) => {
+                            if (e.modifiers.control && !e.modifiers.alt && (e.text == "c" || e.text == "C")) {
+                                if (root.selected) { root.copy-selection(); } else { root.copy-message(); }
+                                return accept;
+                            }
+                            reject
+                        }
+                        // A layout, so the text gives the scope its size.
+                        VerticalLayout {
+                            TextInput {
+                                text: root.line.text;
+                                read-only: true;
+                                single-line: false;
+                                color: root.ink;
+                                selection-background-color: root.line.mine ? #ffffff59 : Theme.accent.with-alpha(0.3);
+                                selection-foreground-color: root.ink;
+                                font-size: Theme.fs-body;
+                                wrap: word-wrap;
+                                init => {
+                                    root.anchor = self.anchor-position-byte-offset;
+                                    root.cursor = self.cursor-position-byte-offset;
+                                    root.focused = self.has-focus;
+                                }
+                                changed anchor-position-byte-offset => { root.anchor = self.anchor-position-byte-offset; }
+                                changed cursor-position-byte-offset => { root.cursor = self.cursor-position-byte-offset; }
+                                changed has-focus => { root.focused = self.has-focus; }
+                            }
+                        }
                     }
                     if root.line.kind == LineKind.voice: VoicePill {
                         line: root.line;
@@ -485,6 +549,23 @@ export component MessageRow {
                     HorizontalLayout {
                         alignment: end;
                         spacing: Theme.s1;
+                        if root.copied: Text {
+                            text: "Copied";
+                            color: root.meta;
+                            font-size: 0.72rem;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                        }
+                        // The message the user is in: a way to copy all of it, on touch as with a mouse.
+                        if root.line.kind == LineKind.text && root.focused && !root.copied: IconButton {
+                            size: 20px;
+                            icon: @image-url("../icons/copy.svg");
+                            label: "Copy message";
+                            key: "" + root.line.id;
+                            tint: root.meta;
+                            tint-active: root.ink;
+                            activated => { root.copy-message(); }
+                        }
                         Text {
                             text: root.line.time;
                             color: root.meta;

@@ -182,6 +182,11 @@ export global Actions {
     callback save-file(int);
     callback expand(int);
     callback copy-code();
+    // Put the whole text of the message at line id on the clipboard; true once it is there.
+    callback copy-message(int) -> bool;
+    // Put the part of a message's text as shown between two byte offsets, either way round, on
+    // the clipboard; true once it is there.
+    callback copy-selection(string, int, int) -> bool;
     callback paste-code() -> string;
     // Read a voucher code from a QR code, into scanned-code; again, stop the webcam looking.
     callback scan-code();

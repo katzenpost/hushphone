@@ -689,3 +689,88 @@ fn the_wipe_report_leads_to_the_first_start() {
     go.mock_single_click(PointerEventButton::Left);
     assert_eq!(seen.get(), 1);
 }
+
+/// A message's text can be selected and copied in part, with Ctrl+C or its menu; with nothing
+/// selected, Ctrl+C or the message's copy button takes all of it. The row says it was copied.
+#[test]
+fn a_message_is_copied_whole_or_in_part() {
+    use hushphone::LineItem;
+    use i_slint_backend_testing::AccessibleRole;
+    use slint::platform::{Key, WindowEvent};
+    let ui = window();
+    let whole = Rc::new(Cell::new(-1));
+    let part = Rc::new(std::cell::RefCell::new(String::new()));
+    let (w, p) = (whole.clone(), part.clone());
+    ui.global::<Actions>().on_copy_message(move |id| {
+        w.set(id);
+        true
+    });
+    ui.global::<Actions>().on_copy_selection(move |shown, a, b| {
+        let (a, b) = (a.min(b) as usize, a.max(b) as usize);
+        *p.borrow_mut() = shown[a..b].to_string();
+        true
+    });
+    let st = ui.global::<AppState>();
+    st.set_current("c".into());
+    st.set_current_name("friends".into());
+    st.set_current_joined(true);
+    ui.set_show_conversation(true);
+    let line = LineItem {
+        id: 7,
+        kind: hushphone::LineKind::Text,
+        text: "hello brave world".into(),
+        from: "~bob".into(),
+        first: true,
+        ..Default::default()
+    };
+    st.set_lines(ModelRc::from(Rc::new(VecModel::from(vec![line]))));
+    mock_elapsed_time(Duration::from_millis(100));
+    let text = i_slint_backend_testing::ElementQuery::from_root(&ui)
+        .match_descendants()
+        .match_accessible_role(AccessibleRole::TextInput)
+        .match_predicate(|e| e.accessible_value().as_deref() == Some("hello brave world"))
+        .find_first()
+        .expect("the message's text");
+    let (pos, size) = (text.absolute_position(), text.size());
+    assert!(size.height > 10.0, "the text has room: {size:?}");
+    let word = slint::LogicalPosition::new(pos.x + size.width / 2.0, pos.y + size.height / 2.0);
+    let click = |button| {
+        ui.window().dispatch_event(WindowEvent::PointerPressed { position: word, button });
+        mock_elapsed_time(Duration::from_millis(50));
+        ui.window().dispatch_event(WindowEvent::PointerReleased { position: word, button });
+        mock_elapsed_time(Duration::from_millis(50));
+    };
+    let ctrl_c = || {
+        ui.window().dispatch_event(WindowEvent::KeyPressed { text: Key::Control.into() });
+        ui.window().dispatch_event(WindowEvent::KeyPressed { text: "c".into() });
+        ui.window().dispatch_event(WindowEvent::KeyReleased { text: "c".into() });
+        ui.window().dispatch_event(WindowEvent::KeyReleased { text: Key::Control.into() });
+    };
+    let copied = || ElementHandle::find_by_accessible_label(&ui, "Copied").count();
+
+    // A double click selects the word under it; Ctrl+C copies that, not the toolkit's way.
+    mock_elapsed_time(Duration::from_millis(600));
+    ui.window().dispatch_event(WindowEvent::PointerMoved { position: word });
+    click(PointerEventButton::Left);
+    click(PointerEventButton::Left);
+    ctrl_c();
+    assert_eq!(part.borrow().trim(), "brave");
+    assert_eq!(whole.get(), -1);
+    assert_eq!(copied(), 1, "the row says so");
+    mock_elapsed_time(Duration::from_millis(1600));
+    assert_eq!(copied(), 0, "for a moment");
+
+    // A single click leaves nothing selected: Ctrl+C copies the whole message.
+    mock_elapsed_time(Duration::from_millis(1000));
+    click(PointerEventButton::Left);
+    ctrl_c();
+    assert_eq!(whole.get(), 7);
+    mock_elapsed_time(Duration::from_millis(1600));
+
+    // The message the user is in has a copy button, for touch.
+    whole.set(-1);
+    let copy = button(&ui, "Copy message");
+    mock_elapsed_time(Duration::from_millis(600));
+    copy.mock_single_click(PointerEventButton::Left);
+    assert_eq!(whole.get(), 7);
+}
