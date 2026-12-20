@@ -31,7 +31,9 @@
   and answer hushphone's polls, and hushphone shows theirs.
   ![Two polls: one open with four voters, one closed that allowed maybe](poll.png)
 - **Marks** on your messages: a clock while queued, ✓ once written to the replicas, ✓✓ once a
-  member has acknowledged reading them.
+  member has acknowledged reading them. A member acknowledges only in the next message they
+  send, never on their own, so that nobody can post to a group and watch for a receipt to learn
+  whether a member is online: a message shows as read once a member has said something since.
 - **F10** hides the window's contents at once.
 - **Theme** follows the system, and is dark when the system does not say. Settings can fix it to light or dark.
 - **Screen security**, on Android, is off unless you turn it on in Settings; when on, hushphone's
