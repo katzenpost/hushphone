@@ -45,8 +45,15 @@ builds have no `--transport reticulum`. The BSDs have no abstract sockets, so se
 `SLINT_BACKEND=winit-software`. On FreeBSD and HardenedBSD, `pkg install noto-emoji` adds the font
 that draws emoji in colour.
 
-On FreeBSD and HardenedBSD, hushphone needs a keyring (the Secret Service) for its state key:
-`pkg install gnome-keyring`. Start it in the session before hushphone, for example from the
+On every BSD, hushphone needs a keyring (the Secret Service) for its state key. Install
+gnome-keyring:
+
+- FreeBSD and HardenedBSD: `pkg install gnome-keyring`
+- OpenBSD: `pkg_add gnome-keyring`
+- NetBSD (pkgsrc `security/gnome-keyring`; this page does not cover building hushphone there):
+  `pkgin install gnome-keyring`
+
+Start it in the session before hushphone, for example from the
 compositor's autostart, in a session that has a D-Bus session bus (such as one started under
 `dbus-run-session`):
 
