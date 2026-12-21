@@ -2,7 +2,7 @@
 name = "hushphone"
 version = "0.3.7"
 edition = "2024"
-rust-version = "1.89"
+rust-version = "1.95"
 license = "AGPL-3.0-only"
 description = "Group chat over the Katzenpost mixnet, for Linux and Android"
 
@@ -20,7 +20,7 @@ name = "hushphone"
 path = "src/main.rs"
 
 [dependencies]
-slint = "=1.18.1"
+slint = { version = "=1.19.1", features = ["unstable-fontique-012"] }
 # pigeonhole_protocols #67: mesh writes at the mixnet box size (1549 bytes), so mesh and
 # mixnet clients reach each other through replicas that refuse smaller boxes.
 pigeonhole_protocols = { git = "https://github.com/katzenpost/pigeonhole_protocols", rev = "a015d1ff3dabdc431e608e79f0c10dce4aef2381" }
@@ -69,18 +69,18 @@ arboard = { version = "3.7", features = ["wayland-data-control"] }
 oo7 = { version = "0.6", default-features = false, features = ["tokio", "native_crypto"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
-slint = { version = "=1.18.1", features = ["backend-android-activity-06"] }
+slint = { version = "=1.19.1", features = ["backend-android-activity-06", "unstable-fontique-012"] }
 tokio = { version = "1", features = ["net", "io-util", "rt"] }
 jni = "0.21"
 
 [build-dependencies]
-slint-build = "=1.18.1"
+slint-build = "=1.19.1"
 
 [dev-dependencies]
 # The software renderer: tests/wallpaper.rs looks at the pixels drawn.
-i-slint-backend-testing = { version = "=1.18.1", features = ["renderer-software"] }
+i-slint-backend-testing = { version = "=1.19.1", features = ["renderer-software"] }
 # Only for TouchPhase, to touch the window as the Android backend does.
-i-slint-core = "=1.18.1"
+i-slint-core = "=1.19.1"
 tempfile = "3"
 proptest = "1"
 

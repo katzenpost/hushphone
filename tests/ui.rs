@@ -466,6 +466,8 @@ fn a_finger_that_stops_a_fling_and_rests_can_still_drag_the_list() {
                 id: 0,
                 position,
                 phase,
+                event_time: None,
+                history: Default::default(),
             }));
     };
     let _ = row_y("Chat 0");
@@ -563,6 +565,8 @@ fn a_finger_drags_a_long_chat_up_from_the_bottom() {
                 id: 0,
                 position: LogicalPoint::new(200.0, y),
                 phase,
+                event_time: None,
+                history: Default::default(),
             }));
     };
     let _ = last_y();
