@@ -1,0 +1,49 @@
+import { Theme } from "../theme.slint";
+
+// none: the theme's plain background; fill: one picture, scaled and cropped to the area; tile: a
+// picture repeated across it; pattern: one of hushphone's own, in the theme's colours.
+export enum WallpaperKind { none, fill, tile, pattern }
+
+// What shows behind the messages; the host sets it from the settings.
+export global Wallpaper {
+    in property <WallpaperKind> kind;
+    // The user's picture, for fill and tile.
+    in property <image> picture;
+    // For pattern: which of patterns, in the order src/settings.rs names them.
+    in property <int> pattern;
+    out property <[image]> patterns: [@image-url("../wallpapers/diamonds.svg")];
+    // Text drawn straight on the background needs a solid shape of its own over a wallpaper.
+    out property <bool> shown: kind != WallpaperKind.none;
+}
+
+// The area behind the message list, at full strength: no dimming layer. Whatever is read on it
+// sits on a solid shape of its own.
+export component Backdrop inherits Rectangle {
+    background: Theme.bg;
+    clip: true;
+    if Wallpaper.kind == WallpaperKind.fill: Image {
+        width: parent.width;
+        height: parent.height;
+        source: Wallpaper.picture;
+        image-fit: cover;
+        accessible-role: none;
+    }
+    if Wallpaper.kind == WallpaperKind.tile: Image {
+        width: parent.width;
+        height: parent.height;
+        source: Wallpaper.picture;
+        horizontal-tiling: repeat;
+        vertical-tiling: repeat;
+        accessible-role: none;
+    }
+    // A pattern is a mask, drawn faintly in the theme's accent so it suits every theme.
+    if Wallpaper.kind == WallpaperKind.pattern: Image {
+        width: parent.width;
+        height: parent.height;
+        source: Wallpaper.patterns[Wallpaper.pattern];
+        colorize: Theme.accent.with-alpha(0.12);
+        horizontal-tiling: repeat;
+        vertical-tiling: repeat;
+        accessible-role: none;
+    }
+}

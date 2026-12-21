@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- One tile of a diamond lattice; drawn as a mask, coloured by the theme. -->
+  <path d="M0 24 L24 0 L48 24 L24 48 Z" fill="none" stroke="#000" stroke-width="1.5"/>
+  <circle cx="24" cy="24" r="2" fill="#000"/>
+  <circle cx="0" cy="0" r="2" fill="#000"/>
+  <circle cx="48" cy="0" r="2" fill="#000"/>
+  <circle cx="0" cy="48" r="2" fill="#000"/>
+  <circle cx="48" cy="48" r="2" fill="#000"/>
+</svg>

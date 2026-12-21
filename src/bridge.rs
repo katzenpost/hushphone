@@ -23,11 +23,12 @@ use crate::effects::Picked;
 use crate::model::{self, Files};
 use crate::ping::{self, Pings};
 use crate::radio::Radio;
-use crate::settings::{Settings, ThemeChoice};
+use crate::settings::{Settings, ThemeChoice, WallpaperChoice};
 use crate::voice::{self, Voice};
 use crate::sound;
 use crate::{
-    Actions, AppState, AppWindow, AttachItem, ChatItem, Connection, LineItem, MemberItem, Overlay, Theme, ThemePreference, effects, text,
+    Actions, AppState, AppWindow, AttachItem, ChatItem, Connection, LineItem, MemberItem, Overlay, Theme, ThemePreference, Wallpaper, WallpaperKind,
+    effects, text,
 };
 
 /// Proof that an effect was asked for by the user, through the UI. Only this module can make
@@ -109,6 +110,8 @@ struct App {
     sending_sound: bool,
     /// A picture picked to send, waiting for the user's choice: its group, the original, and smaller.
     picture: Option<(ChatId, Picked, Picked)>,
+    /// The user's wallpaper picture, if one is kept, whether shown or not.
+    wallpaper: Option<slint::Image>,
     chat_model: Rc<VecModel<ChatItem>>,
     pending_model: Rc<VecModel<ChatItem>>,
     line_model: Rc<VecModel<LineItem>>,
@@ -199,6 +202,18 @@ pub fn start(ui: &AppWindow, mut setup: Setup) {
     st.set_my_name(settings.name.clone().into());
     st.set_key_deletion(key_deletion(&settings).into());
     ui.global::<Theme>().invoke_choose(theme_preference(settings.theme));
+    // A picture that is gone or cannot be read leaves the plain background.
+    let picture = match &attachments {
+        Some(f) => {
+            let (w, picture) = settings.wallpaper(f);
+            settings.wallpaper = w;
+            picture.map(|p| rgb_image(&p))
+        }
+        None => {
+            settings.wallpaper = WallpaperChoice::None;
+            None
+        }
+    };
     let voice = Voice::new(setup.cache_dir.join("voice"));
     let app = App {
         ui: ui.as_weak(),
@@ -225,6 +240,7 @@ pub fn start(ui: &AppWindow, mut setup: Setup) {
         listening: None,
         sending_sound: false,
         picture: None,
+        wallpaper: picture,
         chat_model,
         pending_model,
         line_model,
@@ -237,6 +253,7 @@ pub fn start(ui: &AppWindow, mut setup: Setup) {
     APP.with(|a| *a.borrow_mut() = Some(app));
     wire(ui);
     with_app(|app| {
+        app.show_wallpaper();
         if let Some(why) = settings_note {
             app.notice(&why, true);
         }
@@ -515,6 +532,15 @@ fn wire(ui: &AppWindow) {
     });
     a.on_drop_picture(|| {
         with_app(|app| app.picture = None);
+    });
+    a.on_choose_wallpaper(|index| {
+        with_app(|app| app.choose_wallpaper(index as usize));
+    });
+    a.on_pick_wallpaper(|| {
+        with_app(|app| app.pick_wallpaper(UserIntent::new()));
+    });
+    a.on_use_wallpaper(|name| {
+        with_app(|app| app.use_wallpaper(UserIntent::new(), name.to_string()));
     });
     a.on_save_file(|line| {
         with_app(|app| app.save(UserIntent::new(), line as usize));
@@ -802,6 +828,11 @@ impl App {
             self.attach(intent, String::new());
             return;
         }
+        self.list_send(intent, Overlay::Attach);
+    }
+
+    /// List the send directory, off this thread, then show `overlay` to pick from it.
+    fn list_send(&self, intent: UserIntent, overlay: Overlay) {
         let dir = self.setup.files_dir.clone();
         self.effects.spawn(async move {
             let r = effects::list_files(&intent, &dir);
@@ -817,10 +848,91 @@ impl App {
                         .collect();
                     sync(&app.attach_model, items);
                     if let Some(ui) = app.ui.upgrade() {
-                        ui.set_overlay(Overlay::Attach);
+                        ui.set_overlay(overlay);
                     }
                 }
                 Err(e) => app.notice(&format!("Couldn't read {}: {e}", dir.join(effects::SEND).display()), true),
+            });
+        });
+    }
+
+    /// Show the chosen wallpaper behind the messages, and list the choices in Settings.
+    fn show_wallpaper(&self) {
+        let Some(ui) = self.ui.upgrade() else { return };
+        let (kind, pattern) = match self.settings.wallpaper {
+            WallpaperChoice::Picture if self.wallpaper.is_some() => (WallpaperKind::Fill, 0),
+            WallpaperChoice::PictureTiled if self.wallpaper.is_some() => (WallpaperKind::Tile, 0),
+            WallpaperChoice::Pattern(i) => (WallpaperKind::Pattern, i as i32),
+            _ => (WallpaperKind::None, 0),
+        };
+        let w = ui.global::<Wallpaper>();
+        w.set_picture(self.wallpaper.clone().unwrap_or_default());
+        w.set_pattern(pattern);
+        w.set_kind(kind);
+        let list = WallpaperChoice::list(self.wallpaper.is_some());
+        let names: Vec<slint::SharedString> = list.iter().map(|(_, n)| (*n).into()).collect();
+        let st = ui.global::<AppState>();
+        st.set_wallpapers(ModelRc::new(VecModel::from(names)));
+        st.set_wallpaper_index(list.iter().position(|(c, _)| *c == self.settings.wallpaper).unwrap_or(0) as i32);
+    }
+
+    /// Show the wallpaper Settings lists at `index`, and keep it.
+    fn choose_wallpaper(&mut self, index: usize) {
+        let Some(&(w, _)) = WallpaperChoice::list(self.wallpaper.is_some()).get(index) else { return };
+        self.settings.wallpaper = w;
+        self.show_wallpaper();
+        if let Err(e) = self.save_settings() {
+            self.notice(&format!("Couldn't save the wallpaper: {e}"), true);
+        }
+    }
+
+    /// Let the user pick a picture for the wallpaper: from the send directory, or with the
+    /// system's picker where there is one.
+    fn pick_wallpaper(&mut self, intent: UserIntent) {
+        if self.attachments.is_none() {
+            return self.notice("A wallpaper is kept sealed with your state, which is not open.", true);
+        }
+        if cfg!(target_os = "android") {
+            return self.use_wallpaper(intent, String::new());
+        }
+        self.list_send(intent, Overlay::Wallpaper);
+    }
+
+    /// Make the picture `name` in the send directory the wallpaper; on Android, the one the
+    /// system's picker hands over. It is kept once, scaled down and sealed in the state.
+    fn use_wallpaper(&mut self, intent: UserIntent, name: String) {
+        let Some(att) = self.attachments.clone() else { return };
+        let dir = self.setup.files_dir.clone();
+        self.effects.spawn(async move {
+            let r = tokio::task::spawn_blocking(move || -> Result<Option<image::RgbImage>, String> {
+                #[cfg(not(target_os = "android"))]
+                let picked = effects::pick_file(&intent, &dir, &name).map(Some)?;
+                #[cfg(target_os = "android")]
+                let picked = {
+                    let _ = (&dir, &name);
+                    crate::android::pick_document(&intent)?
+                };
+                let Some(f) = picked else { return Ok(None) };
+                let small = crate::shrink::wallpaper(&f.bytes).ok_or_else(|| format!("{} is not a picture hushphone can show", f.name))?;
+                let img = image::load_from_memory_with_format(&small, image::ImageFormat::Jpeg).map_err(|e| e.to_string())?.into_rgb8();
+                att.write(crate::settings::WALLPAPER, &small)?;
+                Ok(Some(img))
+            })
+            .await
+            .unwrap_or_else(|e| Err(e.to_string()));
+            later(move |app| match r {
+                Ok(Some(img)) => {
+                    app.wallpaper = Some(rgb_image(&img));
+                    if app.settings.wallpaper != WallpaperChoice::PictureTiled {
+                        app.settings.wallpaper = WallpaperChoice::Picture;
+                    }
+                    app.show_wallpaper();
+                    if let Err(e) = app.save_settings() {
+                        app.notice(&format!("Couldn't save the wallpaper: {e}"), true);
+                    }
+                }
+                Ok(None) => {}
+                Err(e) => app.notice(&format!("Couldn't use that picture: {e}"), true),
             });
         });
     }
@@ -1446,6 +1558,11 @@ fn qr_image(code: &str) -> slint::Image {
 }
 
 /// Make `model` hold `new`, touching only the rows that changed.
+/// A decoded picture, for the UI.
+fn rgb_image(p: &image::RgbImage) -> slint::Image {
+    slint::Image::from_rgb8(slint::SharedPixelBuffer::clone_from_slice(p.as_raw(), p.width(), p.height()))
+}
+
 fn sync<T: Clone + PartialEq + 'static>(model: &VecModel<T>, new: Vec<T>) {
     let old = model.row_count();
     for (i, item) in new.iter().enumerate() {

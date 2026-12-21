@@ -3,9 +3,10 @@ import { Theme, ThemePreference } from "theme.slint";
 import { AppState, Actions, Clock, ChatItem, LineItem, MemberItem, Connection, LineKind, Delivery } from "globals.slint";
 import { Stable, ListTouch, Icon, IconButton, IconSwitch, Button, Avatar, Badge } from "components/controls.slint";
 import { MessageRow, NoticeRow } from "components/messages.slint";
+import { Wallpaper, WallpaperKind, Backdrop } from "components/wallpaper.slint";
 import { Dialog, Hint, FieldLabel } from "components/dialog.slint";
 
-export { AppState, Actions, Clock, Theme, ThemePreference, Connection, LineKind, Delivery, ChatItem, LineItem, MemberItem }
+export { AppState, Actions, Clock, Theme, ThemePreference, Connection, LineKind, Delivery, ChatItem, LineItem, MemberItem, Wallpaper, WallpaperKind }
 
 component ConnectionDot {
     width: 8px;
@@ -869,27 +870,31 @@ component Conversation inherits Rectangle {
 
         if AppState.current-joined && AppState.current-radio: RadioPanel { vertical-stretch: 1; }
 
-        if AppState.current-joined && !AppState.current-radio: messages := ListView {
+        if AppState.current-joined && !AppState.current-radio: Backdrop {
             vertical-stretch: 1;
-            // Follow new lines while the reader is at the bottom; leave them be if they scrolled up.
-            private property <bool> at-bottom: true;
-            private property <string> chat: AppState.current;
-            private property <length> bottom: min(0, self.visible-height - self.content-height);
-            changed chat => {
-                self.at-bottom = true;
-                self.content-y = self.bottom;
-            }
-            // Only the reader's own scrolling decides whether to follow, never our own. Only the very
-            // bottom counts: older lines coming into view move `bottom`, so with any slack a finger
-            // dragging up from the bottom would be pulled back each time.
-            scrolled => { self.at-bottom = self.content-y <= self.bottom + 1px; }
-            changed bottom => {
-                if (self.at-bottom) { self.content-y = self.bottom; }
-            }
-            for line[i] in AppState.lines: VerticalLayout {
-                padding-bottom: i == AppState.lines.length - 1 ? Theme.s3 : 0;
-                if line.kind == LineKind.notice: NoticeRow { text: line.text; }
-                if line.kind != LineKind.notice: MessageRow { line: line; }
+            messages := ListView {
+                width: parent.width;
+                height: parent.height;
+                // Follow new lines while the reader is at the bottom; leave them be if they scrolled up.
+                private property <bool> at-bottom: true;
+                private property <string> chat: AppState.current;
+                private property <length> bottom: min(0, self.visible-height - self.content-height);
+                changed chat => {
+                    self.at-bottom = true;
+                    self.content-y = self.bottom;
+                }
+                // Only the reader's own scrolling decides whether to follow, never our own. Only the very
+                // bottom counts: older lines coming into view move `bottom`, so with any slack a finger
+                // dragging up from the bottom would be pulled back each time.
+                scrolled => { self.at-bottom = self.content-y <= self.bottom + 1px; }
+                changed bottom => {
+                    if (self.at-bottom) { self.content-y = self.bottom; }
+                }
+                for line[i] in AppState.lines: VerticalLayout {
+                    padding-bottom: i == AppState.lines.length - 1 ? Theme.s3 : 0;
+                    if line.kind == LineKind.notice: NoticeRow { text: line.text; }
+                    if line.kind != LineKind.notice: MessageRow { line: line; }
+                }
             }
         }
 
@@ -1222,12 +1227,14 @@ component PendingDialog inherits Dialog {
     }
 }
 
-// The files in the send directory, for the user to pick one to send. The list is what the host
-// read when the dialog opened; Refresh reads it again.
+// The files in the send directory, for the user to pick one to send, or a picture to make the
+// wallpaper. The list is what the host read when the dialog opened; Refresh reads it again.
 component AttachDialog inherits Dialog {
+    in property <bool> wallpaper;
     callback send-file(string);
     panel-width: 480px;
-    Hint { text: "Put the file in " + AppState.files-dir + "/send first, then pick it here. Every member of the group gets it."; }
+    if !root.wallpaper: Hint { text: "Put the file in " + AppState.files-dir + "/send first, then pick it here. Every member of the group gets it."; }
+    if root.wallpaper: Hint { text: "Put the picture in " + AppState.files-dir + "/send first, then pick it here. hushphone keeps a smaller copy, sealed with your other settings; no one else sees it."; }
     if AppState.attachable.length == 0: Hint { text: "Nothing there yet."; }
     ListView {
         min-height: min(360px, AppState.attachable.length * 56px + 8px);
@@ -1254,7 +1261,7 @@ component AttachDialog inherits Dialog {
             }
             Button {
                 y: (parent.height - self.height) / 2;
-                text: "Send";
+                text: root.wallpaper ? "Use" : "Send";
                 primary: true;
                 enabled: !f.too-large;
                 key: f.name;
@@ -1265,7 +1272,7 @@ component AttachDialog inherits Dialog {
     HorizontalLayout {
         alignment: end;
         spacing: Theme.s2;
-        Button { text: "Refresh"; activated => { Actions.open-attach(); } }
+        Button { text: "Refresh"; activated => { if (root.wallpaper) { Actions.pick-wallpaper(); } else { Actions.open-attach(); } } }
         Button { text: "Cancel"; activated => { root.dismissed(); } }
     }
 }
@@ -1471,6 +1478,22 @@ component SettingsDialog inherits Dialog {
                 }
             }
         }
+        Row {
+            FieldLabel { text: "Wallpaper"; vertical-alignment: center; }
+            HorizontalLayout {
+                spacing: Theme.s2;
+                ComboBox {
+                    horizontal-stretch: 1;
+                    model: AppState.wallpapers;
+                    current-index: AppState.wallpaper-index;
+                    selected(v) => { Actions.choose-wallpaper(self.current-index); }
+                }
+                Button {
+                    text: "Choose a picture…";
+                    activated => { Actions.pick-wallpaper(); }
+                }
+            }
+        }
         // Only Android has FLAG_SECURE; choose-transport is true there alone.
         if AppState.choose-transport: Row {
             FieldLabel { text: "Screen security"; vertical-alignment: center; }
@@ -1507,7 +1530,7 @@ component SettingsDialog inherits Dialog {
     }
 }
 
-export enum Overlay { none, first-run, wipe, wiping, wiped, start, new-group, join, invite, members, pending, settings, rename, petname, attach, picture, poll, confirm-leave, confirm-clear, confirm-remove, confirm-join }
+export enum Overlay { none, first-run, wipe, wiping, wiped, start, new-group, join, invite, members, pending, settings, wallpaper, rename, petname, attach, picture, poll, confirm-leave, confirm-clear, confirm-remove, confirm-join }
 
 export component AppWindow inherits Window {
     title: AppState.current-name == "" ? "hushphone" : AppState.current-name + " — hushphone";
@@ -1726,6 +1749,15 @@ export component AppWindow inherits Window {
                 send-file(name) => {
                     Actions.attach-file(name);
                     root.overlay = Overlay.none;
+                }
+            }
+            if root.overlay == Overlay.wallpaper: AttachDialog {
+                title: "Choose a wallpaper";
+                wallpaper: true;
+                dismissed => { root.overlay = Overlay.settings; }
+                send-file(name) => {
+                    Actions.use-wallpaper(name);
+                    root.overlay = Overlay.settings;
                 }
             }
             if root.overlay == Overlay.picture: PictureDialog {

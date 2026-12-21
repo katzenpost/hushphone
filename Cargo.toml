@@ -77,7 +77,8 @@ jni = "0.21"
 slint-build = "=1.18.1"
 
 [dev-dependencies]
-i-slint-backend-testing = "=1.18.1"
+# The software renderer: tests/wallpaper.rs looks at the pixels drawn.
+i-slint-backend-testing = { version = "=1.18.1", features = ["renderer-software"] }
 # Only for TouchPhase, to touch the window as the Android backend does.
 i-slint-core = "=1.18.1"
 tempfile = "3"

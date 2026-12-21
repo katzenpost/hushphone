@@ -1,6 +1,7 @@
-//! The user's own settings: the name, the daemon's address, the transport and the theme. They are
-//! kept sealed with the state, as [`crate::contacts`] keeps the names given to members, so none of
-//! it can be read without the state's key. Until the state is open, the defaults stand.
+//! The user's own settings: the name, the daemon's address, the transport, the theme and the
+//! wallpaper. They are kept sealed with the state, as [`crate::contacts`] keeps the names given to
+//! members, so none of it can be read without the state's key. Until the state is open, the
+//! defaults stand.
 
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -49,12 +50,77 @@ impl From<String> for ThemeChoice {
     }
 }
 
+/// The sealed file, in the state, that keeps the user's own wallpaper picture, scaled down.
+pub const WALLPAPER: &str = "wallpaper.jpg";
+
+/// The patterns hushphone draws itself: the name kept in the settings and the one shown, in the
+/// order `ui/components/wallpaper.slint` has them.
+pub const PATTERNS: &[(&str, &str)] = &[("diamonds", "Diamonds")];
+
+/// What shows behind the messages, kept as one name: `none`, `picture` (the user's, filling the
+/// area), `picture-tiled` (the user's, repeated), or a pattern's.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "String", into = "String")]
+pub enum WallpaperChoice {
+    /// The theme's plain background.
+    #[default]
+    None,
+    /// The user's picture, scaled and cropped to fill the area.
+    Picture,
+    /// The user's picture, repeated across the area.
+    PictureTiled,
+    /// One of [`PATTERNS`], by index.
+    Pattern(usize),
+}
+
+impl WallpaperChoice {
+    fn is_none(&self) -> bool {
+        *self == WallpaperChoice::None
+    }
+
+    /// What Settings lists, in order, with the name shown: none, the patterns, and the user's
+    /// picture, filling the area and repeated, when one is kept.
+    pub fn list(has_picture: bool) -> Vec<(WallpaperChoice, &'static str)> {
+        let mut l = vec![(WallpaperChoice::None, "None")];
+        l.extend(PATTERNS.iter().enumerate().map(|(i, (_, name))| (WallpaperChoice::Pattern(i), *name)));
+        if has_picture {
+            l.extend([(WallpaperChoice::Picture, "Your picture"), (WallpaperChoice::PictureTiled, "Your picture, repeated")]);
+        }
+        l
+    }
+}
+
+/// A name this version does not know, as from a newer one, is none.
+impl From<String> for WallpaperChoice {
+    fn from(name: String) -> WallpaperChoice {
+        match name.as_str() {
+            "picture" => WallpaperChoice::Picture,
+            "picture-tiled" => WallpaperChoice::PictureTiled,
+            n => PATTERNS.iter().position(|(p, _)| *p == n).map_or(WallpaperChoice::None, WallpaperChoice::Pattern),
+        }
+    }
+}
+
+impl From<WallpaperChoice> for String {
+    fn from(w: WallpaperChoice) -> String {
+        match w {
+            WallpaperChoice::None => "none".into(),
+            WallpaperChoice::Picture => "picture".into(),
+            WallpaperChoice::PictureTiled => "picture-tiled".into(),
+            WallpaperChoice::Pattern(i) => PATTERNS.get(i).map_or("none", |(p, _)| p).into(),
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub name: String,
     pub daemon: String,
     pub theme: ThemeChoice,
+    /// Behind the messages; none when unset. A picture is kept sealed in [`WALLPAPER`].
+    #[serde(skip_serializing_if = "WallpaperChoice::is_none")]
+    pub wallpaper: WallpaperChoice,
     /// Android: `reticulum` for the mesh, through `replica`; the mixnet otherwise.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub transport: String,
@@ -124,6 +190,16 @@ impl Settings {
             Ok(bytes) => toml::from_str(std::str::from_utf8(&bytes).map_err(|e| e.to_string())?).map(Some).map_err(|e| e.to_string()),
             Err(e) if e.not_found => Ok(None),
             Err(e) => Err(e.what),
+        }
+    }
+
+    /// The wallpaper to show, and the user's picture if one is kept: a choice of that picture is
+    /// none when it is missing or cannot be read, rather than an error.
+    pub fn wallpaper(&self, files: &Attachments) -> (WallpaperChoice, Option<image::RgbImage>) {
+        let picture = files.read(WALLPAPER).ok().and_then(|b| image::load_from_memory_with_format(&b, image::ImageFormat::Jpeg).ok()).map(|i| i.into_rgb8());
+        match self.wallpaper {
+            WallpaperChoice::Picture | WallpaperChoice::PictureTiled if picture.is_none() => (WallpaperChoice::None, None),
+            w => (w, picture),
         }
     }
 
@@ -239,6 +315,56 @@ mod tests {
             assert_eq!(toml::from_str::<Settings>(&text).unwrap().theme, t);
         }
         assert!(toml::to_string(&Settings { theme: ThemeChoice::GruvboxDark, ..Settings::default() }).unwrap().contains("theme = \"gruvbox-dark\""));
+    }
+
+    /// No wallpaper unless one is chosen; each choice comes back as saved; and one from a newer
+    /// version is none.
+    #[test]
+    fn wallpapers_round_trip() {
+        let wallpaper = |text: &str| toml::from_str::<Settings>(text).unwrap().wallpaper;
+        assert_eq!(wallpaper("name = \"a\"\ntheme = \"nord\"\n"), WallpaperChoice::None);
+        assert_eq!(wallpaper("wallpaper = \"starfield\"\n"), WallpaperChoice::None);
+        assert!(!toml::to_string(&Settings::default()).unwrap().contains("wallpaper"));
+        let dir = crate::test_dir();
+        let f = files(dir.path());
+        let mut all = vec![WallpaperChoice::None, WallpaperChoice::Picture, WallpaperChoice::PictureTiled];
+        all.extend((0..PATTERNS.len()).map(WallpaperChoice::Pattern));
+        for w in all {
+            let s = Settings { name: "alice".into(), wallpaper: w, ..Settings::default() };
+            s.save(&f).unwrap();
+            assert_eq!(Settings::load(&f).unwrap().unwrap().wallpaper, w);
+        }
+        assert!(toml::to_string(&Settings { wallpaper: WallpaperChoice::Pattern(0), ..Settings::default() }).unwrap().contains("wallpaper = \"diamonds\""));
+        // Settings lists none first, and the user's picture only once there is one.
+        assert_eq!(WallpaperChoice::list(false)[0], (WallpaperChoice::None, "None"));
+        assert_eq!(WallpaperChoice::list(false).len(), 1 + PATTERNS.len());
+        assert_eq!(WallpaperChoice::list(true).len(), 3 + PATTERNS.len());
+        assert!(!WallpaperChoice::list(false).iter().any(|(w, _)| *w == WallpaperChoice::Picture));
+    }
+
+    /// The user's picture is read from the state; missing or unreadable, there is none.
+    #[test]
+    fn a_lost_wallpaper_picture_is_none() {
+        let dir = crate::test_dir();
+        let f = files(dir.path());
+        let s = Settings { wallpaper: WallpaperChoice::PictureTiled, ..Settings::default() };
+        assert_eq!(s.wallpaper(&f), (WallpaperChoice::None, None));
+        f.write(WALLPAPER, b"not a jpeg").unwrap();
+        assert_eq!(s.wallpaper(&f), (WallpaperChoice::None, None));
+        let png = {
+            let mut v = Vec::new();
+            image::RgbImage::from_pixel(300, 200, image::Rgb([200, 10, 10])).write_to(&mut std::io::Cursor::new(&mut v), image::ImageFormat::Png).unwrap();
+            v
+        };
+        f.write(WALLPAPER, &crate::shrink::wallpaper(&png).unwrap()).unwrap();
+        let (w, img) = s.wallpaper(&f);
+        assert_eq!((w, img.map(|i| i.dimensions())), (WallpaperChoice::PictureTiled, Some((300, 200))));
+        // A pattern keeps the picture for later; and another key cannot read it, so there is none.
+        let p = Settings { wallpaper: WallpaperChoice::Pattern(0), ..Settings::default() };
+        assert_eq!(p.wallpaper(&f).1.map(|i| i.dimensions()), Some((300, 200)));
+        assert_eq!(p.wallpaper(&Attachments::new(dir.path().join("state"), Some(Secret::new(&[2; 32])))), (WallpaperChoice::Pattern(0), None));
+        let other = Attachments::new(dir.path().join("state"), Some(Secret::new(&[2; 32])));
+        assert_eq!(s.wallpaper(&other), (WallpaperChoice::None, None));
     }
 
     #[test]

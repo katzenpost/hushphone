@@ -39,6 +39,13 @@
   Gruvbox dark, Kanagawa, Nord, or hushphone's classic look, light, dark or as the system is. A
   theme applies as soon as it is chosen. Settings saved by an older version keep its light or dark;
   its "system" becomes Tokyo Night.
+- **Wallpaper**, in Settings, shows behind the messages: none (the theme's plain background, the
+  default), Diamonds (a faint pattern in the theme's colours), or a picture of yours, filling the
+  area or repeated. Choose a picture… lists the pictures in `~/hushphone/send` on Linux and opens
+  the system's picker on Android. hushphone keeps a copy at most 1920 pixels on its longer side,
+  without its metadata, sealed with your settings; your original is not touched. Names and notices
+  over a wallpaper sit on solid shapes, as the messages do, so they stay readable. A kept picture
+  that cannot be read leaves the plain background.
 - **Screen security**, on Android, is off unless you turn it on in Settings; when on, hushphone's
   screens are hidden from screenshots, screen recordings and the recent-apps preview.
 - **Emergency wipe**, in the + menu, opens a large button: hold it for 2 seconds, until the ring

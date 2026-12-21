@@ -26,8 +26,28 @@ pub fn shrink(p: &Picked) -> Option<Picked> {
     if p.bytes.len() < SMALL {
         return None;
     }
-    let img = decode(&p.bytes).ok()?;
-    let img = if img.width().max(img.height()) > SIDE { img.resize(SIDE, SIDE, FilterType::Lanczos3) } else { img };
+    let out = jpeg(&p.bytes, SIDE)?;
+    if out.len() >= p.bytes.len() {
+        return None;
+    }
+    let stem = std::path::Path::new(&p.name).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    Some(Picked { name: format!("{}.jpg", if stem.is_empty() { "image" } else { &stem }), bytes: out })
+}
+
+/// The longest side of a wallpaper kept: a large window's width, so a photo costs little to hold
+/// and to draw.
+pub const WALLPAPER_SIDE: u32 = 1920;
+
+/// A picture chosen as the wallpaper, as a JPEG without metadata at most [`WALLPAPER_SIDE`] on its
+/// longer side, whatever its size was; `None` for a file that is not a still picture this can read.
+pub fn wallpaper(bytes: &[u8]) -> Option<Zeroizing<Vec<u8>>> {
+    jpeg(bytes, WALLPAPER_SIDE)
+}
+
+/// The picture upright, scaled down to `side` at most, as a JPEG.
+fn jpeg(bytes: &[u8], side: u32) -> Option<Zeroizing<Vec<u8>>> {
+    let img = decode(bytes).ok()?;
+    let img = if img.width().max(img.height()) > side { img.resize(side, side, FilterType::Lanczos3) } else { img };
     // JPEG has no transparency: what is see-through shows white, as on a light screen.
     let mut rgba = img.into_rgba8();
     for px in rgba.pixels_mut() {
@@ -39,11 +59,7 @@ pub fn shrink(p: &Picked) -> Option<Picked> {
     let rgb = DynamicImage::ImageRgba8(rgba).into_rgb8();
     let mut out = Zeroizing::new(Vec::new());
     JpegEncoder::new_with_quality(&mut *out, QUALITY).encode_image(&rgb).ok()?;
-    if out.len() >= p.bytes.len() {
-        return None;
-    }
-    let stem = std::path::Path::new(&p.name).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    Some(Picked { name: format!("{}.jpg", if stem.is_empty() { "image" } else { &stem }), bytes: out })
+    Some(out)
 }
 
 /// A still picture, turned upright; animations are refused, as one frame would be all that's sent.
@@ -201,5 +217,16 @@ mod tests {
         JpegEncoder::new_with_quality(&mut v, 40).encode_image(&noise(600, 400)).unwrap();
         assert!(v.len() > SMALL);
         assert!(shrink(&picked("q40.jpg", v)).is_none());
+    }
+
+    /// A wallpaper is always made a JPEG, scaled down only when larger than a window; a file that
+    /// is no picture is refused.
+    #[test]
+    fn a_wallpaper_is_scaled_down_once() {
+        let big = png(&RgbaImage::from_fn(4000, 1000, |x, _| Rgba([(x % 256) as u8, 0, 0, 255])));
+        assert_eq!(jpeg_size(&wallpaper(&big).expect("made")), (WALLPAPER_SIDE, WALLPAPER_SIDE / 4));
+        let tiny = png(&RgbaImage::from_pixel(64, 48, Rgba([1, 2, 3, 255])));
+        assert_eq!(jpeg_size(&wallpaper(&tiny).expect("made")), (64, 48));
+        assert!(wallpaper(b"not a picture at all").is_none());
     }
 }
