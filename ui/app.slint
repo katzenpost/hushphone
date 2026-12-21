@@ -778,7 +778,9 @@ component VoucherCard inherits Card {
     }
 }
 
-component JoiningPanel {
+// Over the wallpaper before a group is joined, like the start screen: each card is solid.
+component JoiningPanel inherits Backdrop {
+    welcome: true;
     callback cancel();
     // Each card is placed by hand at a known width, so its wrapped text is measured at that width.
     if AppState.minting: minting := Card {
@@ -1001,47 +1003,59 @@ component Conversation inherits Rectangle {
     }
 }
 
-component Welcome inherits Rectangle {
+// The start screen, over the wallpaper. With one shown, what it says sits on a card of its own;
+// with none, the card is not drawn and it reads on the plain background. The card is placed by
+// hand at a known width, so its wrapped text is measured at that width.
+component Welcome inherits Backdrop {
+    welcome: true;
     callback start-group();
-    background: Theme.bg;
-    VerticalLayout {
-        alignment: center;
-        spacing: Theme.s4;
-        padding: Theme.s5;
-        HorizontalLayout {
-            alignment: center;
-            Icon { icon: @image-url("icons/hush.svg"); tint: Theme.accent; size: 56px; }
-        }
-        Text {
-            text: AppState.mesh ? "Group chat over a Reticulum mesh" : "Group chat over the Katzenpost mixnet";
-            color: Theme.text;
-            font-size: Theme.fs-heading;
-            font-weight: 700;
-            horizontal-alignment: center;
-            wrap: word-wrap;
-        }
-        Text {
-            text: "Messages, files and voice travel through \{AppState.network} and are stored by its replicas. No server sees who talks to whom.";
-            color: Theme.text-muted;
-            font-size: Theme.fs-body;
-            horizontal-alignment: center;
-            wrap: word-wrap;
-        }
-        if AppState.chats.length > 0: Text {
-            text: "Select a group to start.";
-            color: Theme.text;
-            font-size: Theme.fs-body;
-            horizontal-alignment: center;
-        }
-        if AppState.chats.length == 0: HorizontalLayout {
-            alignment: center;
-            spacing: Theme.s3;
-            Button {
-                text: "Create or join a group";
-                icon: @image-url("icons/plus.svg");
-                has-icon: true;
-                primary: true;
-                activated => { root.start-group(); }
+    Rectangle {
+        width: min(600px, root.width - 2 * Theme.s4);
+        height: lay.preferred-height;
+        x: (root.width - self.width) / 2;
+        y: max(Theme.s4, (root.height - self.height) / 2);
+        border-radius: Theme.radius-lg;
+        background: Wallpaper.welcome-shown ? Theme.surface : transparent;
+        border-width: Wallpaper.welcome-shown ? 1px : 0;
+        border-color: Theme.divider;
+        lay := VerticalLayout {
+            spacing: Theme.s4;
+            padding: Theme.s5;
+            HorizontalLayout {
+                alignment: center;
+                Icon { icon: @image-url("icons/hush.svg"); tint: Theme.accent; size: 56px; }
+            }
+            Text {
+                text: AppState.mesh ? "Group chat over a Reticulum mesh" : "Group chat over the Katzenpost mixnet";
+                color: Theme.text;
+                font-size: Theme.fs-heading;
+                font-weight: 700;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            Text {
+                text: "Messages, files and voice travel through \{AppState.network} and are stored by its replicas. No server sees who talks to whom.";
+                color: Theme.text-muted;
+                font-size: Theme.fs-body;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            if AppState.chats.length > 0: Text {
+                text: "Select a group to start.";
+                color: Theme.text;
+                font-size: Theme.fs-body;
+                horizontal-alignment: center;
+            }
+            if AppState.chats.length == 0: HorizontalLayout {
+                alignment: center;
+                spacing: Theme.s3;
+                Button {
+                    text: "Create or join a group";
+                    icon: @image-url("icons/plus.svg");
+                    has-icon: true;
+                    primary: true;
+                    activated => { root.start-group(); }
+                }
             }
         }
     }

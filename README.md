@@ -111,6 +111,6 @@ in-memory Pigeonhole, the window and the seccomp sandbox. `tests/namenlos_intero
 against a live `kpclientd` and only when `HUSH_INTEROP` is set. AGPL-3.0-only; see
 [LICENSE](LICENSE).
 
-Tokyo Night's wallpaper is a photo of Tokyo Tower at night by Walkerssk, CC0, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Illuminated_buildings_and_Tokyo_Tower_at_night_-_Cityscape_in_Minato-ku,_Tokyo_(2017-03_by_Walkerssk_@Pixabay_2138168).jpg); see [ui/wallpapers/CREDITS.md](ui/wallpapers/CREDITS.md).
+Tokyo Night's wallpaper is a photo of Tokyo Tower at night by Walkerssk, CC0, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Illuminated_buildings_and_Tokyo_Tower_at_night_-_Cityscape_in_Minato-ku,_Tokyo_(2017-03_by_Walkerssk_@Pixabay_2138168).jpg); before a group is joined it shows a photo of Kabukicho at night by Daniel Ramirez, CC BY 2.0, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Walking_around_Kabukicho,_Shinjuku_at_night._(29362470401).jpg); see [ui/wallpapers/CREDITS.md](ui/wallpapers/CREDITS.md).
 
 The emoji picker's names and groups are Unicode's [emoji-test.txt](https://unicode.org/Public/emoji/15.0/emoji-test.txt) (Emoji 15.0), under the [Unicode License v3](https://www.unicode.org/license.txt); see [src/emoji.txt](src/emoji.txt).

@@ -211,6 +211,139 @@ fn text_over_a_wallpaper_is_on_a_solid_shape() {
     save(&ui.window().take_snapshot().unwrap(), "settings.png");
 }
 
+/// The start screen, with no group yet, shows the wallpaper too, and what it says sits on a solid
+/// shape: drawn over a loud fill in every theme, no pixel of it shows inside any text's bounds.
+/// The theme's own there is Tokyo Night's welcome photo, not its chat one; with none, the plain
+/// background as before.
+#[test]
+fn the_start_screen_is_over_the_wallpaper() {
+    let ui = window();
+    ui.window().set_size(LogicalSize::new(1100.0, 720.0));
+    let tile = SharedPixelBuffer::<slint::Rgb8Pixel>::clone_from_slice(&LOUD.repeat(16 * 16), 16, 16);
+    let w = ui.global::<Wallpaper>();
+    w.set_picture(slint::Image::from_rgb8(tile));
+    w.set_kind(WallpaperKind::Fill);
+    calm(&ui);
+
+    let welcome = ElementHandle::find_by_element_type_name(&ui, "Welcome").next().expect("the start screen");
+    let (p, s) = (welcome.absolute_position(), welcome.size());
+    let area = (p.x, p.y, p.x + s.width, p.y + s.height);
+    assert!(s.width > 600.0 && s.height > 600.0, "the start screen has room: {s:?}");
+
+    let t = ui.global::<Theme>();
+    let themes: Vec<_> = t.get_choices().iter().collect();
+    let mut bad = Vec::new();
+    // Tokyo Night's look over the loud fill, to hold its welcome photo to below.
+    let mut tokyo = None;
+    for (kind, label) in [(WallpaperKind::Fill, "fill"), (WallpaperKind::Tile, "tile")] {
+        w.set_kind(kind);
+        for &theme in &themes {
+            t.invoke_choose(theme);
+            calm(&ui);
+            let found = texts(&ui, area);
+            for want in ["Group chat over", "Messages, files and voice", "Create or join a group"] {
+                assert!(found.iter().any(|(t, _)| t.starts_with(want)), "{want:?} is found: {found:?}");
+            }
+            let shot = ui.window().take_snapshot().expect("a snapshot");
+            let px = |x: usize, y: usize| shot.as_slice()[y * shot.width() as usize + x];
+            let mut shown = 0;
+            for y in (area.1 as usize..area.3 as usize).step_by(4) {
+                for x in (area.0 as usize..area.2 as usize).step_by(4) {
+                    shown += loud(&px(x, y)) as usize;
+                }
+            }
+            assert!(shown > 1000, "{label}, {theme:?}: the wallpaper shows on the start screen");
+            for (text, r) in &found {
+                let mut through = 0;
+                for y in r.1.ceil() as usize..r.3.floor() as usize {
+                    for x in r.0.ceil() as usize..r.2.floor() as usize {
+                        through += loud(&px(x, y)) as usize;
+                    }
+                }
+                if through > 0 {
+                    bad.push(format!("{label}, {theme:?}: {text:?} has {through} pixels of wallpaper behind it"));
+                }
+            }
+            if theme == themes[0] {
+                save(&shot, &format!("start-{label}.png"));
+            }
+            if kind == WallpaperKind::Fill && theme == ThemePreference::TokyoNight {
+                tokyo = Some((found, shot));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+
+    // Tokyo Night's own welcome photo fills the start screen, and every text looks as it does over
+    // the loud fill: nothing of either shows behind it.
+    let (found, loud_shot) = tokyo.expect("Tokyo Night is a theme");
+    w.set_kind(WallpaperKind::Theme);
+    t.invoke_choose(ThemePreference::TokyoNight);
+    calm(&ui);
+    assert!(w.get_welcome_shown());
+    let filled = || {
+        ElementQuery::from_root(&ui).match_descendants().match_type_name("Image").find_all().into_iter().any(|e| {
+            let (q, z) = (e.absolute_position(), e.size());
+            q.x <= area.0 + 1.0 && q.y <= area.1 + 1.0 && z.width >= s.width - 1.0 && z.height >= s.height - 1.0
+        })
+    };
+    assert!(filled(), "Tokyo Night's welcome photo fills the start screen");
+    let own = ui.window().take_snapshot().unwrap();
+    let px = |s: &SharedPixelBuffer<Rgba8Pixel>, x: usize, y: usize| s.as_slice()[y * s.width() as usize + x];
+    for (text, r) in &found {
+        let mut differ = 0;
+        for y in r.1.ceil() as usize..r.3.floor() as usize {
+            for x in r.0.ceil() as usize..r.2.floor() as usize {
+                differ += (px(&own, x, y) != px(&loud_shot, x, y)) as usize;
+            }
+        }
+        if differ > 0 {
+            bad.push(format!("welcome photo: {text:?} differs in {differ} pixels from the same over another wallpaper"));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+    save(&own, "start-tokyo-night.png");
+
+    // It is not the chat's photo: with that one chosen, the start screen shows it instead.
+    w.set_kind(WallpaperKind::Photo);
+    w.set_builtin(0);
+    calm(&ui);
+    let chat = ui.window().take_snapshot().unwrap();
+    let mut differ = 0;
+    let mut all = 0;
+    for y in (area.1 as usize..area.3 as usize).step_by(8) {
+        for x in (area.0 as usize..area.2 as usize).step_by(8) {
+            all += 1;
+            differ += (px(&own, x, y) != px(&chat, x, y)) as usize;
+        }
+    }
+    assert!(differ * 2 > all, "the welcome photo differs from the chat's: {differ} of {all}");
+
+    // The other themes have no welcome photo of their own, nor a chat one: the plain background.
+    w.set_kind(WallpaperKind::Theme);
+    for &theme in themes.iter().filter(|&&t| t != ThemePreference::TokyoNight) {
+        t.invoke_choose(theme);
+        calm(&ui);
+        assert!(!w.get_welcome_shown(), "{theme:?}");
+        assert!(!filled(), "{theme:?}: no photo on the start screen");
+    }
+
+    // Set to none, the plain background.
+    w.set_kind(WallpaperKind::None);
+    for &theme in &themes {
+        t.invoke_choose(theme);
+        calm(&ui);
+        let shot = ui.window().take_snapshot().unwrap();
+        assert!(!shot.as_slice().iter().any(loud), "{theme:?}: no wallpaper with none");
+    }
+}
+
+/// Let every animation, such as a button's colour following the theme, finish, then settle.
+fn calm(ui: &AppWindow) {
+    mock_elapsed_time(Duration::from_secs(1));
+    settle(ui);
+}
+
 /// Draw a few frames: the list sizes its rows as it draws them.
 fn settle(ui: &AppWindow) {
     for _ in 0..3 {
@@ -273,7 +406,8 @@ fn a_wrapped_message_keeps_its_time() {
 }
 
 /// The README's and the docs' screenshots, from demo data, when HUSHPHONE_SCREENSHOTS names where
-/// to put them: `desktop.png`, and `themes.png` and `settings-theme.png` for docs/screenshots.
+/// to put them: `desktop.png`, and `themes.png`, `settings-theme.png` and `start.png` for
+/// docs/screenshots.
 #[test]
 fn screenshots() {
     let Some(dir) = std::env::var_os("HUSHPHONE_SCREENSHOTS") else { return };
@@ -365,4 +499,16 @@ fn screenshots() {
     ui.set_overlay(hushphone::Overlay::None);
     ui.window().set_size(LogicalSize::new(400.0, 820.0));
     shot(&ui).save(dir.join("phone.png")).unwrap();
+    // The start screen before any group, over Tokyo Night's welcome photo, for docs/screenshots.
+    ui.window().set_size(LogicalSize::new(1100.0, 720.0));
+    st.set_current("".into());
+    st.set_current_joined(false);
+    st.set_chats(ModelRc::new(VecModel::<ChatItem>::default()));
+    shot(&ui).save(dir.join("start.png")).unwrap();
+    // And joining a group, over the same photo.
+    st.set_chats(ModelRc::new(VecModel::from(vec![chat("n", "neighbours", "", "", 0, 5)])));
+    st.set_current("n".into());
+    st.set_current_name("neighbours".into());
+    st.set_minting(true);
+    shot(&ui).save(dir.join("joining.png")).unwrap();
 }
