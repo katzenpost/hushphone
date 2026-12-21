@@ -6,8 +6,8 @@ Mesh and mixnet members share groups through a bridge replica, and the groups ar
 katzenqt, jam, frank_chat and katzenrns use.
 
 <p>
-  <img src="docs/desktop.png" alt="hushphone on the Linux desktop: a group with a voice clip, messages from a jam user and read receipts" width="640">
-  <img src="docs/android.png" alt="hushphone on Android, in the same group" width="210">
+  <img src="docs/desktop.png" alt="hushphone on the Linux desktop, in the Tokyo Night theme: a group with messages, a voice clip, a file and read receipts" width="640">
+  <img src="docs/android.png" alt="hushphone on Android, in a group" width="210">
 </p>
 
 hushphone is a client. It does no mixnet networking itself: on the mixnet it needs a running
