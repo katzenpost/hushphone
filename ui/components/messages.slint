@@ -1,6 +1,7 @@
 import { Theme } from "../theme.slint";
 import { LineItem, LineKind, Delivery, Actions, PollOption } from "../globals.slint";
 import { Icon, IconButton, Avatar, ListTouch, Stable } from "controls.slint";
+import { Wallpaper } from "wallpaper.slint";
 
 export component DeliveryMark {
     in property <Delivery> delivery;
@@ -413,36 +414,47 @@ export component MessageRow {
             spacing: 2px;
             max-width: 560px;
 
-            // The sender column is the app's: the name is drawn here, outside the bubble.
+            // The sender column is the app's: the name is drawn here, outside the bubble. Over a
+            // wallpaper it sits on a pill of the bubble's colour, which its tint is chosen to read on.
             if root.line.first && !root.line.mine: HorizontalLayout {
-                spacing: 0;
-                padding-left: Theme.s1;
                 alignment: start;
-                // A name the member gave themself is shown as ~name, as jam and frank_chat do. The
-                // mark is its own element, so a right-to-left name cannot carry it to the far side.
-                if root.line.unverified: Text {
-                    text: "~";
-                    color: Theme.tints[mod(root.line.tint, Theme.tints.length)];
-                    font-size: Theme.fs-small;
-                    font-weight: 700;
-                    accessible-role: none;
-                }
-                Text {
-                    text: root.line.from;
-                    color: Theme.tints[mod(root.line.tint, Theme.tints.length)];
-                    font-size: Theme.fs-small;
-                    font-weight: 700;
-                    overflow: elide;
-                    wrap: no-wrap;
-                    max-width: 260px;
-                    accessible-label: root.line.unverified ? root.line.from + ", a name they gave themself" : root.line.from;
-                }
-                if root.line.fingerprint != "": Text {
-                    text: " " + root.line.fingerprint;
-                    color: Theme.text-faint;
-                    font-size: Theme.fs-small;
-                    font-family: "monospace";
-                    accessible-label: "key " + root.line.fingerprint;
+                Rectangle {
+                    background: Wallpaper.shown ? Theme.theirs : transparent;
+                    border-radius: Theme.radius-sm;
+                    HorizontalLayout {
+                        spacing: 0;
+                        padding-left: Wallpaper.shown ? Theme.s2 : Theme.s1;
+                        padding-right: Wallpaper.shown ? Theme.s2 : 0;
+                        padding-top: Wallpaper.shown ? 1px : 0;
+                        padding-bottom: Wallpaper.shown ? 1px : 0;
+                        // A name the member gave themself is shown as ~name, as jam and frank_chat
+                        // do. The mark is its own element, so a right-to-left name cannot carry it to
+                        // the far side.
+                        if root.line.unverified: Text {
+                            text: "~";
+                            color: Theme.tints[mod(root.line.tint, Theme.tints.length)];
+                            font-size: Theme.fs-small;
+                            font-weight: 700;
+                            accessible-role: none;
+                        }
+                        Text {
+                            text: root.line.from;
+                            color: Theme.tints[mod(root.line.tint, Theme.tints.length)];
+                            font-size: Theme.fs-small;
+                            font-weight: 700;
+                            overflow: elide;
+                            wrap: no-wrap;
+                            max-width: 260px;
+                            accessible-label: root.line.unverified ? root.line.from + ", a name they gave themself" : root.line.from;
+                        }
+                        if root.line.fingerprint != "": Text {
+                            text: " " + root.line.fingerprint;
+                            color: Theme.text-faint;
+                            font-size: Theme.fs-small;
+                            font-family: "monospace";
+                            accessible-label: "key " + root.line.fingerprint;
+                        }
+                    }
                 }
             }
 
@@ -493,26 +505,32 @@ export component MessageRow {
                             }
                             reject
                         }
-                        // A layout, so the text gives the scope its size.
-                        VerticalLayout {
-                            TextInput {
-                                text: root.line.text;
-                                read-only: true;
-                                single-line: false;
-                                color: root.ink;
-                                selection-background-color: root.line.mine ? #ffffff59 : Theme.accent.with-alpha(0.3);
-                                selection-foreground-color: root.ink;
-                                font-size: Theme.fs-body;
-                                wrap: word-wrap;
-                                init => {
-                                    root.anchor = self.anchor-position-byte-offset;
-                                    root.cursor = self.cursor-position-byte-offset;
-                                    root.focused = self.has-focus;
-                                }
-                                changed anchor-position-byte-offset => { root.anchor = self.anchor-position-byte-offset; }
-                                changed cursor-position-byte-offset => { root.cursor = self.cursor-position-byte-offset; }
-                                changed has-focus => { root.focused = self.has-focus; }
+                        // The text gives the scope its size: its height for the width it is given,
+                        // which a layout inside the scope would not pass on to the list, so a
+                        // wrapped message's row would be laid out a line short.
+                        min-width: input.min-width;
+                        preferred-width: input.preferred-width;
+                        min-height: input.preferred-height;
+                        preferred-height: input.preferred-height;
+                        input := TextInput {
+                            width: parent.width;
+                            height: parent.height;
+                            text: root.line.text;
+                            read-only: true;
+                            single-line: false;
+                            color: root.ink;
+                            selection-background-color: root.line.mine ? #ffffff59 : Theme.accent.with-alpha(0.3);
+                            selection-foreground-color: root.ink;
+                            font-size: Theme.fs-body;
+                            wrap: word-wrap;
+                            init => {
+                                root.anchor = self.anchor-position-byte-offset;
+                                root.cursor = self.cursor-position-byte-offset;
+                                root.focused = self.has-focus;
                             }
+                            changed anchor-position-byte-offset => { root.anchor = self.anchor-position-byte-offset; }
+                            changed cursor-position-byte-offset => { root.cursor = self.cursor-position-byte-offset; }
+                            changed has-focus => { root.focused = self.has-focus; }
                         }
                     }
                     if root.line.kind == LineKind.voice: VoicePill {

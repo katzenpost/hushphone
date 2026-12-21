@@ -148,6 +148,9 @@ export global AppState {
     // A picture picked to send, made smaller: its name and "286 KB → 54 KB".
     in property <string> picture-name;
     in property <string> picture-sizes;
+    // The wallpapers Settings offers, and which is chosen.
+    in property <[string]> wallpapers;
+    in property <int> wallpaper-index;
 }
 
 // What the UI asks of the host.
@@ -211,6 +214,12 @@ export global Actions {
     callback wipe();
     // The report after a wipe was read: on to the first start.
     callback wipe-seen();
+    // Show the wallpaper at this index of wallpapers, and keep it.
+    callback choose-wallpaper(int);
+    // List the pictures in the send directory, or open the system's picker where there is one.
+    callback pick-wallpaper();
+    // Make this picture in the send directory the wallpaper.
+    callback use-wallpaper(string);
 }
 
 // The time the app has been running, from the host. Controls compare it when they are used, so a

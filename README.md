@@ -6,8 +6,8 @@ Mesh and mixnet members share groups through a bridge replica, and the groups ar
 katzenqt, jam, frank_chat and katzenrns use.
 
 <p>
-  <img src="docs/desktop.png" alt="hushphone on the Linux desktop: a group with a voice clip, messages from a jam user and read receipts" width="640">
-  <img src="docs/android.png" alt="hushphone on Android, in the same group" width="210">
+  <img src="docs/desktop.png" alt="hushphone on the Linux desktop, in the Tokyo Night theme over its night photo of Tokyo: a group with messages, a voice clip, a file and read receipts" width="640">
+  <img src="docs/android.png" alt="hushphone on Android, in a group" width="210">
 </p>
 
 hushphone is a client. It does no mixnet networking itself: on the mixnet it needs a running
@@ -90,7 +90,7 @@ newcomer's key and leave them in the mailbox. [docs/vouchers.md](docs/vouchers.m
 
 - [Building and running](docs/building.md): the three transports, the Android APK, the Debian package, releases
 - [Android](docs/android.md) and [flags](docs/flags.md)
-- [Using it](docs/using.md), with audio-only mode and ping, and [vouchers](docs/vouchers.md)
+- [Using it](docs/using.md), with audio-only mode, ping, the colour themes and wallpapers, and [vouchers](docs/vouchers.md)
 - [Security](docs/SECURITY.md): what protects the state, memory and process, and the known gaps
 
 The code is in `src/` (`backend.rs` the client, `bridge.rs` and `model.rs` between it and the
@@ -110,3 +110,5 @@ taken from ggwave-rs and pigeonhole_reticulous.
 in-memory Pigeonhole, the window and the seccomp sandbox. `tests/namenlos_interop.rs` runs
 against a live `kpclientd` and only when `HUSH_INTEROP` is set. AGPL-3.0-only; see
 [LICENSE](LICENSE).
+
+Tokyo Night's wallpaper is a photo of Tokyo Tower at night by Walkerssk, CC0, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Illuminated_buildings_and_Tokyo_Tower_at_night_-_Cityscape_in_Minato-ku,_Tokyo_(2017-03_by_Walkerssk_@Pixabay_2138168).jpg); see [ui/wallpapers/CREDITS.md](ui/wallpapers/CREDITS.md).

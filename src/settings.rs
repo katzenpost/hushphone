@@ -1,6 +1,7 @@
-//! The user's own settings: the name, the daemon's address, the transport and the theme. They are
-//! kept sealed with the state, as [`crate::contacts`] keeps the names given to members, so none of
-//! it can be read without the state's key. Until the state is open, the defaults stand.
+//! The user's own settings: the name, the daemon's address, the transport, the theme and the
+//! wallpaper. They are kept sealed with the state, as [`crate::contacts`] keeps the names given to
+//! members, so none of it can be read without the state's key. Until the state is open, the
+//! defaults stand.
 
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -14,13 +15,116 @@ use crate::backend::Attachments;
 /// name in the data directory.
 pub const FILE: &str = "settings.toml";
 
+/// The colour theme, as `ui/theme.slint` has them.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "kebab-case", from = "String")]
 pub enum ThemeChoice {
     #[default]
-    System,
-    Light,
-    Dark,
+    TokyoNight,
+    CatppuccinMocha,
+    EverforestDark,
+    GruvboxDark,
+    Kanagawa,
+    Nord,
+    ClassicLight,
+    ClassicDark,
+    /// The classic look, light or dark as the system is.
+    ClassicSystem,
+}
+
+/// Older versions wrote `system`, `light` and `dark`: `system` was the default, so it becomes
+/// today's, and the others the classic look. A name from a newer version is the default too.
+impl From<String> for ThemeChoice {
+    fn from(name: String) -> ThemeChoice {
+        match name.as_str() {
+            "catppuccin-mocha" => ThemeChoice::CatppuccinMocha,
+            "everforest-dark" => ThemeChoice::EverforestDark,
+            "gruvbox-dark" => ThemeChoice::GruvboxDark,
+            "kanagawa" => ThemeChoice::Kanagawa,
+            "nord" => ThemeChoice::Nord,
+            "classic-light" | "light" => ThemeChoice::ClassicLight,
+            "classic-dark" | "dark" => ThemeChoice::ClassicDark,
+            "classic-system" => ThemeChoice::ClassicSystem,
+            _ => ThemeChoice::TokyoNight,
+        }
+    }
+}
+
+/// The sealed file, in the state, that keeps the user's own wallpaper picture, scaled down.
+pub const WALLPAPER: &str = "wallpaper.jpg";
+
+/// The patterns hushphone draws itself: the name kept in the settings and the one shown, in the
+/// order `ui/components/wallpaper.slint` has them.
+pub const PATTERNS: &[(&str, &str)] = &[("diamonds", "Diamonds")];
+
+/// The photos hushphone carries, likewise; `ui/wallpapers/CREDITS.md` says whose they are.
+pub const PHOTOS: &[(&str, &str)] = &[("tokyo-night", "Tokyo at night")];
+
+/// What shows behind the messages, kept as one name: `theme` (the theme's own, the default),
+/// `none`, `picture` (the user's, filling the area), `picture-tiled` (the user's, repeated), or a
+/// pattern's or photo's.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "String", into = "String")]
+pub enum WallpaperChoice {
+    /// The theme's own: Tokyo Night's photo; the plain background in the other themes.
+    #[default]
+    Theme,
+    /// The theme's plain background, whatever the theme.
+    None,
+    /// The user's picture, scaled and cropped to fill the area.
+    Picture,
+    /// The user's picture, repeated across the area.
+    PictureTiled,
+    /// One of [`PATTERNS`], by index.
+    Pattern(usize),
+    /// One of [`PHOTOS`], by index.
+    Photo(usize),
+}
+
+impl WallpaperChoice {
+    fn is_theme(&self) -> bool {
+        *self == WallpaperChoice::Theme
+    }
+
+    /// What Settings lists, in order, with the name shown: the theme's own, none, the patterns,
+    /// the photos, and the user's picture, filling the area and repeated, when one is kept.
+    pub fn list(has_picture: bool) -> Vec<(WallpaperChoice, &'static str)> {
+        let mut l = vec![(WallpaperChoice::Theme, "Theme's own"), (WallpaperChoice::None, "None")];
+        l.extend(PATTERNS.iter().enumerate().map(|(i, (_, name))| (WallpaperChoice::Pattern(i), *name)));
+        l.extend(PHOTOS.iter().enumerate().map(|(i, (_, name))| (WallpaperChoice::Photo(i), *name)));
+        if has_picture {
+            l.extend([(WallpaperChoice::Picture, "Your picture"), (WallpaperChoice::PictureTiled, "Your picture, repeated")]);
+        }
+        l
+    }
+}
+
+/// A name this version does not know, as from a newer one, is the theme's own.
+impl From<String> for WallpaperChoice {
+    fn from(name: String) -> WallpaperChoice {
+        let find = |list: &[(&str, &str)]| list.iter().position(|(p, _)| *p == name);
+        match name.as_str() {
+            "none" => WallpaperChoice::None,
+            "picture" => WallpaperChoice::Picture,
+            "picture-tiled" => WallpaperChoice::PictureTiled,
+            _ => find(PATTERNS).map(WallpaperChoice::Pattern).or(find(PHOTOS).map(WallpaperChoice::Photo)).unwrap_or_default(),
+        }
+    }
+}
+
+impl From<WallpaperChoice> for String {
+    fn from(w: WallpaperChoice) -> String {
+        let name = |list: &[(&'static str, &str)], i: usize| list.get(i).map_or("theme", |(p, _)| p);
+        match w {
+            WallpaperChoice::Theme => "theme",
+            WallpaperChoice::None => "none",
+            WallpaperChoice::Picture => "picture",
+            WallpaperChoice::PictureTiled => "picture-tiled",
+            WallpaperChoice::Pattern(i) => name(PATTERNS, i),
+            WallpaperChoice::Photo(i) => name(PHOTOS, i),
+        }
+        .into()
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -29,6 +133,9 @@ pub struct Settings {
     pub name: String,
     pub daemon: String,
     pub theme: ThemeChoice,
+    /// Behind the messages; the theme's own when unset. A picture is kept sealed in [`WALLPAPER`].
+    #[serde(skip_serializing_if = "WallpaperChoice::is_theme")]
+    pub wallpaper: WallpaperChoice,
     /// Android: `reticulum` for the mesh, through `replica`; the mixnet otherwise.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub transport: String,
@@ -101,6 +208,16 @@ impl Settings {
         }
     }
 
+    /// The wallpaper to show, and the user's picture if one is kept: a choice of that picture is
+    /// none when it is missing or cannot be read, rather than an error.
+    pub fn wallpaper(&self, files: &Attachments) -> (WallpaperChoice, Option<image::RgbImage>) {
+        let picture = files.read(WALLPAPER).ok().and_then(|b| image::load_from_memory_with_format(&b, image::ImageFormat::Jpeg).ok()).map(|i| i.into_rgb8());
+        match self.wallpaper {
+            WallpaperChoice::Picture | WallpaperChoice::PictureTiled if picture.is_none() => (WallpaperChoice::None, None),
+            w => (w, picture),
+        }
+    }
+
     pub fn replica(&self) -> &str {
         if self.replica.is_empty() { crate::mesh::BRIDGE } else { &self.replica }
     }
@@ -156,7 +273,7 @@ mod tests {
         let s = Settings {
             name: "alice".into(),
             daemon: "@katzenpost".into(),
-            theme: ThemeChoice::Dark,
+            theme: ThemeChoice::ClassicDark,
             ..Settings::default()
         };
         assert_eq!(s.replica(), crate::mesh::BRIDGE);
@@ -193,6 +310,83 @@ mod tests {
         assert_eq!(Settings::load(&f).unwrap(), Some(s.clone()));
         // A second start finds them sealed alone.
         assert_eq!(Settings::open(dir.path(), &f), (s, None));
+    }
+
+    /// Tokyo Night when no theme is chosen, as when an older version followed the system; its
+    /// light and dark are the classic look; and a theme from a newer version is not an error.
+    #[test]
+    fn themes_old_and_new_are_read() {
+        let theme = |text: &str| toml::from_str::<Settings>(text).unwrap().theme;
+        assert_eq!(Settings::default().theme, ThemeChoice::TokyoNight);
+        assert_eq!(theme("name = \"a\"\n"), ThemeChoice::TokyoNight);
+        assert_eq!(theme("theme = \"system\"\n"), ThemeChoice::TokyoNight);
+        assert_eq!(theme("theme = \"light\"\n"), ThemeChoice::ClassicLight);
+        assert_eq!(theme("theme = \"dark\"\n"), ThemeChoice::ClassicDark);
+        assert_eq!(theme("theme = \"solarized\"\n"), ThemeChoice::TokyoNight);
+        use ThemeChoice::*;
+        for t in [TokyoNight, CatppuccinMocha, EverforestDark, GruvboxDark, Kanagawa, Nord, ClassicLight, ClassicDark, ClassicSystem] {
+            let s = Settings { theme: t, ..Settings::default() };
+            let text = toml::to_string(&s).unwrap();
+            assert_eq!(toml::from_str::<Settings>(&text).unwrap().theme, t);
+        }
+        assert!(toml::to_string(&Settings { theme: ThemeChoice::GruvboxDark, ..Settings::default() }).unwrap().contains("theme = \"gruvbox-dark\""));
+    }
+
+    /// The theme's own wallpaper unless another is chosen, as for settings from before there were
+    /// wallpapers; each choice comes back as saved; and one from a newer version is the theme's own.
+    #[test]
+    fn wallpapers_round_trip() {
+        let wallpaper = |text: &str| toml::from_str::<Settings>(text).unwrap().wallpaper;
+        assert_eq!(wallpaper("name = \"a\"\ntheme = \"nord\"\n"), WallpaperChoice::Theme);
+        assert_eq!(wallpaper("wallpaper = \"starfield\"\n"), WallpaperChoice::Theme);
+        assert_eq!(wallpaper("wallpaper = \"none\"\n"), WallpaperChoice::None);
+        assert!(!toml::to_string(&Settings::default()).unwrap().contains("wallpaper"));
+        let dir = crate::test_dir();
+        let f = files(dir.path());
+        let mut all = vec![WallpaperChoice::Theme, WallpaperChoice::None, WallpaperChoice::Picture, WallpaperChoice::PictureTiled];
+        all.extend((0..PATTERNS.len()).map(WallpaperChoice::Pattern));
+        all.extend((0..PHOTOS.len()).map(WallpaperChoice::Photo));
+        for w in all {
+            let s = Settings { name: "alice".into(), wallpaper: w, ..Settings::default() };
+            s.save(&f).unwrap();
+            assert_eq!(Settings::load(&f).unwrap().unwrap().wallpaper, w);
+        }
+        let text = |w| toml::to_string(&Settings { wallpaper: w, ..Settings::default() }).unwrap();
+        assert!(text(WallpaperChoice::Pattern(0)).contains("wallpaper = \"diamonds\""));
+        assert!(text(WallpaperChoice::Photo(0)).contains("wallpaper = \"tokyo-night\""));
+        assert!(text(WallpaperChoice::None).contains("wallpaper = \"none\""));
+        // Settings lists the theme's own first, then none, and the user's picture only once there
+        // is one.
+        let list = WallpaperChoice::list(false);
+        assert_eq!((list[0].0, list[1].0), (WallpaperChoice::Theme, WallpaperChoice::None));
+        assert_eq!(list.len(), 2 + PATTERNS.len() + PHOTOS.len());
+        assert_eq!(WallpaperChoice::list(true).len(), 4 + PATTERNS.len() + PHOTOS.len());
+        assert!(!list.iter().any(|(w, _)| *w == WallpaperChoice::Picture));
+    }
+
+    /// The user's picture is read from the state; missing or unreadable, there is none.
+    #[test]
+    fn a_lost_wallpaper_picture_is_none() {
+        let dir = crate::test_dir();
+        let f = files(dir.path());
+        let s = Settings { wallpaper: WallpaperChoice::PictureTiled, ..Settings::default() };
+        assert_eq!(s.wallpaper(&f), (WallpaperChoice::None, None));
+        f.write(WALLPAPER, b"not a jpeg").unwrap();
+        assert_eq!(s.wallpaper(&f), (WallpaperChoice::None, None));
+        let png = {
+            let mut v = Vec::new();
+            image::RgbImage::from_pixel(300, 200, image::Rgb([200, 10, 10])).write_to(&mut std::io::Cursor::new(&mut v), image::ImageFormat::Png).unwrap();
+            v
+        };
+        f.write(WALLPAPER, &crate::shrink::wallpaper(&png).unwrap()).unwrap();
+        let (w, img) = s.wallpaper(&f);
+        assert_eq!((w, img.map(|i| i.dimensions())), (WallpaperChoice::PictureTiled, Some((300, 200))));
+        // A pattern keeps the picture for later; and another key cannot read it, so there is none.
+        let p = Settings { wallpaper: WallpaperChoice::Pattern(0), ..Settings::default() };
+        assert_eq!(p.wallpaper(&f).1.map(|i| i.dimensions()), Some((300, 200)));
+        assert_eq!(p.wallpaper(&Attachments::new(dir.path().join("state"), Some(Secret::new(&[2; 32])))), (WallpaperChoice::Pattern(0), None));
+        let other = Attachments::new(dir.path().join("state"), Some(Secret::new(&[2; 32])));
+        assert_eq!(s.wallpaper(&other), (WallpaperChoice::None, None));
     }
 
     #[test]
