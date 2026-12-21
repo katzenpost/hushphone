@@ -57,13 +57,19 @@ pub const WALLPAPER: &str = "wallpaper.jpg";
 /// order `ui/components/wallpaper.slint` has them.
 pub const PATTERNS: &[(&str, &str)] = &[("diamonds", "Diamonds")];
 
-/// What shows behind the messages, kept as one name: `none`, `picture` (the user's, filling the
-/// area), `picture-tiled` (the user's, repeated), or a pattern's.
+/// The photos hushphone carries, likewise; `ui/wallpapers/CREDITS.md` says whose they are.
+pub const PHOTOS: &[(&str, &str)] = &[("tokyo-night", "Tokyo at night")];
+
+/// What shows behind the messages, kept as one name: `theme` (the theme's own, the default),
+/// `none`, `picture` (the user's, filling the area), `picture-tiled` (the user's, repeated), or a
+/// pattern's or photo's.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "String", into = "String")]
 pub enum WallpaperChoice {
-    /// The theme's plain background.
+    /// The theme's own: Tokyo Night's photo; the plain background in the other themes.
     #[default]
+    Theme,
+    /// The theme's plain background, whatever the theme.
     None,
     /// The user's picture, scaled and cropped to fill the area.
     Picture,
@@ -71,18 +77,21 @@ pub enum WallpaperChoice {
     PictureTiled,
     /// One of [`PATTERNS`], by index.
     Pattern(usize),
+    /// One of [`PHOTOS`], by index.
+    Photo(usize),
 }
 
 impl WallpaperChoice {
-    fn is_none(&self) -> bool {
-        *self == WallpaperChoice::None
+    fn is_theme(&self) -> bool {
+        *self == WallpaperChoice::Theme
     }
 
-    /// What Settings lists, in order, with the name shown: none, the patterns, and the user's
-    /// picture, filling the area and repeated, when one is kept.
+    /// What Settings lists, in order, with the name shown: the theme's own, none, the patterns,
+    /// the photos, and the user's picture, filling the area and repeated, when one is kept.
     pub fn list(has_picture: bool) -> Vec<(WallpaperChoice, &'static str)> {
-        let mut l = vec![(WallpaperChoice::None, "None")];
+        let mut l = vec![(WallpaperChoice::Theme, "Theme's own"), (WallpaperChoice::None, "None")];
         l.extend(PATTERNS.iter().enumerate().map(|(i, (_, name))| (WallpaperChoice::Pattern(i), *name)));
+        l.extend(PHOTOS.iter().enumerate().map(|(i, (_, name))| (WallpaperChoice::Photo(i), *name)));
         if has_picture {
             l.extend([(WallpaperChoice::Picture, "Your picture"), (WallpaperChoice::PictureTiled, "Your picture, repeated")]);
         }
@@ -90,25 +99,31 @@ impl WallpaperChoice {
     }
 }
 
-/// A name this version does not know, as from a newer one, is none.
+/// A name this version does not know, as from a newer one, is the theme's own.
 impl From<String> for WallpaperChoice {
     fn from(name: String) -> WallpaperChoice {
+        let find = |list: &[(&str, &str)]| list.iter().position(|(p, _)| *p == name);
         match name.as_str() {
+            "none" => WallpaperChoice::None,
             "picture" => WallpaperChoice::Picture,
             "picture-tiled" => WallpaperChoice::PictureTiled,
-            n => PATTERNS.iter().position(|(p, _)| *p == n).map_or(WallpaperChoice::None, WallpaperChoice::Pattern),
+            _ => find(PATTERNS).map(WallpaperChoice::Pattern).or(find(PHOTOS).map(WallpaperChoice::Photo)).unwrap_or_default(),
         }
     }
 }
 
 impl From<WallpaperChoice> for String {
     fn from(w: WallpaperChoice) -> String {
+        let name = |list: &[(&'static str, &str)], i: usize| list.get(i).map_or("theme", |(p, _)| p);
         match w {
-            WallpaperChoice::None => "none".into(),
-            WallpaperChoice::Picture => "picture".into(),
-            WallpaperChoice::PictureTiled => "picture-tiled".into(),
-            WallpaperChoice::Pattern(i) => PATTERNS.get(i).map_or("none", |(p, _)| p).into(),
+            WallpaperChoice::Theme => "theme",
+            WallpaperChoice::None => "none",
+            WallpaperChoice::Picture => "picture",
+            WallpaperChoice::PictureTiled => "picture-tiled",
+            WallpaperChoice::Pattern(i) => name(PATTERNS, i),
+            WallpaperChoice::Photo(i) => name(PHOTOS, i),
         }
+        .into()
     }
 }
 
@@ -118,8 +133,8 @@ pub struct Settings {
     pub name: String,
     pub daemon: String,
     pub theme: ThemeChoice,
-    /// Behind the messages; none when unset. A picture is kept sealed in [`WALLPAPER`].
-    #[serde(skip_serializing_if = "WallpaperChoice::is_none")]
+    /// Behind the messages; the theme's own when unset. A picture is kept sealed in [`WALLPAPER`].
+    #[serde(skip_serializing_if = "WallpaperChoice::is_theme")]
     pub wallpaper: WallpaperChoice,
     /// Android: `reticulum` for the mesh, through `replica`; the mixnet otherwise.
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -317,29 +332,36 @@ mod tests {
         assert!(toml::to_string(&Settings { theme: ThemeChoice::GruvboxDark, ..Settings::default() }).unwrap().contains("theme = \"gruvbox-dark\""));
     }
 
-    /// No wallpaper unless one is chosen; each choice comes back as saved; and one from a newer
-    /// version is none.
+    /// The theme's own wallpaper unless another is chosen, as for settings from before there were
+    /// wallpapers; each choice comes back as saved; and one from a newer version is the theme's own.
     #[test]
     fn wallpapers_round_trip() {
         let wallpaper = |text: &str| toml::from_str::<Settings>(text).unwrap().wallpaper;
-        assert_eq!(wallpaper("name = \"a\"\ntheme = \"nord\"\n"), WallpaperChoice::None);
-        assert_eq!(wallpaper("wallpaper = \"starfield\"\n"), WallpaperChoice::None);
+        assert_eq!(wallpaper("name = \"a\"\ntheme = \"nord\"\n"), WallpaperChoice::Theme);
+        assert_eq!(wallpaper("wallpaper = \"starfield\"\n"), WallpaperChoice::Theme);
+        assert_eq!(wallpaper("wallpaper = \"none\"\n"), WallpaperChoice::None);
         assert!(!toml::to_string(&Settings::default()).unwrap().contains("wallpaper"));
         let dir = crate::test_dir();
         let f = files(dir.path());
-        let mut all = vec![WallpaperChoice::None, WallpaperChoice::Picture, WallpaperChoice::PictureTiled];
+        let mut all = vec![WallpaperChoice::Theme, WallpaperChoice::None, WallpaperChoice::Picture, WallpaperChoice::PictureTiled];
         all.extend((0..PATTERNS.len()).map(WallpaperChoice::Pattern));
+        all.extend((0..PHOTOS.len()).map(WallpaperChoice::Photo));
         for w in all {
             let s = Settings { name: "alice".into(), wallpaper: w, ..Settings::default() };
             s.save(&f).unwrap();
             assert_eq!(Settings::load(&f).unwrap().unwrap().wallpaper, w);
         }
-        assert!(toml::to_string(&Settings { wallpaper: WallpaperChoice::Pattern(0), ..Settings::default() }).unwrap().contains("wallpaper = \"diamonds\""));
-        // Settings lists none first, and the user's picture only once there is one.
-        assert_eq!(WallpaperChoice::list(false)[0], (WallpaperChoice::None, "None"));
-        assert_eq!(WallpaperChoice::list(false).len(), 1 + PATTERNS.len());
-        assert_eq!(WallpaperChoice::list(true).len(), 3 + PATTERNS.len());
-        assert!(!WallpaperChoice::list(false).iter().any(|(w, _)| *w == WallpaperChoice::Picture));
+        let text = |w| toml::to_string(&Settings { wallpaper: w, ..Settings::default() }).unwrap();
+        assert!(text(WallpaperChoice::Pattern(0)).contains("wallpaper = \"diamonds\""));
+        assert!(text(WallpaperChoice::Photo(0)).contains("wallpaper = \"tokyo-night\""));
+        assert!(text(WallpaperChoice::None).contains("wallpaper = \"none\""));
+        // Settings lists the theme's own first, then none, and the user's picture only once there
+        // is one.
+        let list = WallpaperChoice::list(false);
+        assert_eq!((list[0].0, list[1].0), (WallpaperChoice::Theme, WallpaperChoice::None));
+        assert_eq!(list.len(), 2 + PATTERNS.len() + PHOTOS.len());
+        assert_eq!(WallpaperChoice::list(true).len(), 4 + PATTERNS.len() + PHOTOS.len());
+        assert!(!list.iter().any(|(w, _)| *w == WallpaperChoice::Picture));
     }
 
     /// The user's picture is read from the state; missing or unreadable, there is none.

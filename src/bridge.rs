@@ -210,7 +210,7 @@ pub fn start(ui: &AppWindow, mut setup: Setup) {
             picture.map(|p| rgb_image(&p))
         }
         None => {
-            settings.wallpaper = WallpaperChoice::None;
+            settings.wallpaper = WallpaperChoice::Theme;
             None
         }
     };
@@ -859,15 +859,17 @@ impl App {
     /// Show the chosen wallpaper behind the messages, and list the choices in Settings.
     fn show_wallpaper(&self) {
         let Some(ui) = self.ui.upgrade() else { return };
-        let (kind, pattern) = match self.settings.wallpaper {
+        let (kind, builtin) = match self.settings.wallpaper {
             WallpaperChoice::Picture if self.wallpaper.is_some() => (WallpaperKind::Fill, 0),
             WallpaperChoice::PictureTiled if self.wallpaper.is_some() => (WallpaperKind::Tile, 0),
             WallpaperChoice::Pattern(i) => (WallpaperKind::Pattern, i as i32),
+            WallpaperChoice::Photo(i) => (WallpaperKind::Photo, i as i32),
+            WallpaperChoice::Theme => (WallpaperKind::Theme, 0),
             _ => (WallpaperKind::None, 0),
         };
         let w = ui.global::<Wallpaper>();
         w.set_picture(self.wallpaper.clone().unwrap_or_default());
-        w.set_pattern(pattern);
+        w.set_builtin(builtin);
         w.set_kind(kind);
         let list = WallpaperChoice::list(self.wallpaper.is_some());
         let names: Vec<slint::SharedString> = list.iter().map(|(_, n)| (*n).into()).collect();

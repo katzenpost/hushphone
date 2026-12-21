@@ -4,7 +4,7 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use hushphone::{AppState, AppWindow, Clock, Delivery, LineItem, LineKind, Theme, Wallpaper, WallpaperKind};
+use hushphone::{AppState, AppWindow, Clock, Delivery, LineItem, LineKind, Theme, ThemePreference, Wallpaper, WallpaperKind};
 use i_slint_backend_testing::{ElementHandle, ElementQuery, TestingBackend, TestingBackendOptions, mock_elapsed_time};
 use slint::{ComponentHandle, LogicalSize, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
 
@@ -108,6 +108,8 @@ fn text_over_a_wallpaper_is_on_a_solid_shape() {
     let t = ui.global::<Theme>();
     let themes: Vec<_> = t.get_choices().iter().collect();
     let mut bad = Vec::new();
+    // Each theme's look over the loud fill, to hold the photos to below.
+    let mut over_loud = Vec::new();
     for (kind, label) in [(WallpaperKind::Fill, "fill"), (WallpaperKind::Tile, "tile")] {
         w.set_kind(kind);
         for &theme in &themes {
@@ -139,6 +141,47 @@ fn text_over_a_wallpaper_is_on_a_solid_shape() {
             if theme == themes[0] {
                 save(&shot, &format!("wallpaper-{label}.png"));
             }
+            if kind == WallpaperKind::Fill {
+                over_loud.push((theme, found, shot));
+            }
+        }
+    }
+
+    // Over the Tokyo photo, chosen or as Tokyo Night's own, every text looks as it does over the
+    // loud fill: nothing of either shows behind it.
+    let mut held = |label: &str, theme, ui: &AppWindow| {
+        let (_, found, loud_shot) = over_loud.iter().find(|(t, _, _)| *t == theme).unwrap();
+        let shot = ui.window().take_snapshot().unwrap();
+        let px = |s: &SharedPixelBuffer<Rgba8Pixel>, x: usize, y: usize| s.as_slice()[y * s.width() as usize + x];
+        for (text, r) in found {
+            let mut differ = 0;
+            for y in r.1.ceil() as usize..r.3.floor() as usize {
+                for x in r.0.ceil() as usize..r.2.floor() as usize {
+                    differ += (px(&shot, x, y) != px(loud_shot, x, y)) as usize;
+                }
+            }
+            if differ > 0 {
+                bad.push(format!("{label}, {theme:?}: {text:?} differs in {differ} pixels from the same over another wallpaper"));
+            }
+        }
+        shot
+    };
+    w.set_kind(WallpaperKind::Photo);
+    w.set_builtin(0);
+    for &theme in &themes {
+        t.invoke_choose(theme);
+        settle(&ui);
+        assert!(w.get_shown());
+        held("photo", theme, &ui);
+    }
+    // The theme's own: the photo in Tokyo Night, none in the others.
+    w.set_kind(WallpaperKind::Theme);
+    for &theme in &themes {
+        t.invoke_choose(theme);
+        settle(&ui);
+        assert_eq!(w.get_shown(), theme == ThemePreference::TokyoNight, "{theme:?}");
+        if theme == ThemePreference::TokyoNight {
+            save(&held("theme", theme, &ui), "wallpaper-tokyo-night.png");
         }
     }
 
@@ -158,9 +201,11 @@ fn text_over_a_wallpaper_is_on_a_solid_shape() {
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 
     // Settings, where it is chosen, for a look.
-    let names: Vec<slint::SharedString> = ["None", "Diamonds", "Your picture", "Your picture, repeated"].map(Into::into).to_vec();
+    let names: Vec<slint::SharedString> = ["Theme's own", "None", "Diamonds", "Tokyo at night", "Your picture", "Your picture, repeated"].map(Into::into).to_vec();
     st.set_wallpapers(ModelRc::new(VecModel::from(names)));
-    st.set_wallpaper_index(1);
+    st.set_wallpaper_index(0);
+    w.set_kind(WallpaperKind::Theme);
+    t.invoke_choose(themes[0]);
     ui.set_overlay(hushphone::Overlay::Settings);
     settle(&ui);
     save(&ui.window().take_snapshot().unwrap(), "settings.png");
@@ -225,4 +270,99 @@ fn a_wrapped_message_keeps_its_time() {
         let t = bounds(&t);
         assert!(b.0 <= t.0 && t.1 <= b.1, "{time} at {t:?} is outside its bubble at {b:?}");
     }
+}
+
+/// The README's and the docs' screenshots, from demo data, when HUSHPHONE_SCREENSHOTS names where
+/// to put them: `desktop.png`, and `themes.png` and `settings-theme.png` for docs/screenshots.
+#[test]
+fn screenshots() {
+    let Some(dir) = std::env::var_os("HUSHPHONE_SCREENSHOTS") else { return };
+    let dir = std::path::PathBuf::from(dir);
+    use hushphone::{ChatItem, Connection};
+    let ui = window();
+    ui.window().set_size(LogicalSize::new(1100.0, 720.0));
+    let st = ui.global::<AppState>();
+    let chat = |id: &str, name: &str, preview: &str, time: &str, unread, tint| ChatItem {
+        id: id.into(),
+        name: name.into(),
+        initial: name[..1].to_uppercase().into(),
+        preview: preview.into(),
+        time: time.into(),
+        unread,
+        members: 3,
+        tint,
+        ..Default::default()
+    };
+    let chats = vec![
+        chat("g", "garden club", "You: See you on Saturday!", "10:14", 0, 3),
+        chat("b", "book club", "carol: chapter 4 is wild", "09:02", 2, 1),
+        chat("c", "climbing", "dave: voice message", "Tue", 0, 2),
+        chat("f", "family", "", "Mon", 0, 4),
+    ];
+    st.set_chats(ModelRc::new(VecModel::from(chats)));
+    st.set_connection(Connection::Online);
+    st.set_my_name("alice".into());
+    st.set_current("g".into());
+    st.set_current_name("garden club".into());
+    st.set_current_joined(true);
+    st.set_current_members(3);
+    ui.set_show_conversation(true);
+    let line = |id, kind, from: &str, tint, first, text: &str, time: &str| LineItem {
+        id,
+        kind,
+        mine: from.is_empty(),
+        from: from.into(),
+        initial: from.get(..1).unwrap_or("").to_uppercase().into(),
+        tint,
+        first,
+        text: text.into(),
+        time: time.into(),
+        delivery: if from.is_empty() { Delivery::Read } else { Delivery::None },
+        read_by: "bob".into(),
+        file_name: "planting-plan.pdf".into(),
+        file_size: "240 KB".into(),
+        file_type: "PDF".into(),
+        duration: "0:07".into(),
+        unplayed: true,
+        ..Default::default()
+    };
+    let lines = vec![
+        line(1, LineKind::Text, "bob", 5, true, "The tomatoes are finally turning red", "09:58"),
+        line(2, LineKind::Text, "bob", 5, false, "Anyone want to swap seedlings this weekend?", "09:58"),
+        line(3, LineKind::Text, "carol", 6, true, "Yes! I have far too many basil plants.", "10:03"),
+        line(4, LineKind::Voice, "carol", 6, false, "", "10:04"),
+        line(5, LineKind::File, "carol", 6, false, "", "10:05"),
+        line(6, LineKind::Text, "", 0, true, "Perfect. I'll bring peppers and a few courgettes.", "10:12"),
+        line(7, LineKind::Text, "", 0, false, "See you on Saturday!", "10:14"),
+    ];
+    st.set_lines(ModelRc::from(Rc::new(VecModel::from(lines))));
+    let t = ui.global::<Theme>();
+    let shot = |ui: &AppWindow| {
+        settle(ui);
+        let s = ui.window().take_snapshot().unwrap();
+        image::RgbaImage::from_raw(s.width(), s.height(), s.as_bytes().to_vec()).unwrap()
+    };
+    // Every theme as it first starts, with its own wallpaper, in Settings' order, four to a row.
+    let themes: Vec<_> = t.get_choices().iter().filter(|p| *p != ThemePreference::System).collect();
+    let mut all = image::RgbaImage::new(2200, 720);
+    for (i, &theme) in themes.iter().enumerate() {
+        t.invoke_choose(theme);
+        let one = shot(&ui);
+        if i == 0 {
+            one.save(dir.join("desktop.png")).unwrap();
+        }
+        let small = image::imageops::resize(&one, 550, 360, image::imageops::FilterType::Lanczos3);
+        image::imageops::replace(&mut all, &small, (i as i64 % 4) * 550, (i as i64 / 4) * 360);
+    }
+    all.save(dir.join("themes.png")).unwrap();
+    t.invoke_choose(themes[0]);
+    let names: Vec<slint::SharedString> = ["Theme's own", "None", "Diamonds", "Tokyo at night"].map(Into::into).to_vec();
+    st.set_wallpapers(ModelRc::new(VecModel::from(names)));
+    st.set_wallpaper_index(0);
+    ui.set_overlay(hushphone::Overlay::Settings);
+    shot(&ui).save(dir.join("settings-theme.png")).unwrap();
+    // The same chat on a phone, to see how the photo crops when tall.
+    ui.set_overlay(hushphone::Overlay::None);
+    ui.window().set_size(LogicalSize::new(400.0, 820.0));
+    shot(&ui).save(dir.join("phone.png")).unwrap();
 }
