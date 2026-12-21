@@ -43,9 +43,6 @@ fn lines() -> Vec<LineItem> {
         duration: "0:07".into(),
         ..Default::default()
     };
-    // One line under a name: a row with a name and wrapped text is laid out a line short, and its
-    // time drawn under the next row, wallpaper or not; that is not what this test is about.
-    let theirs = |id, kind, first| LineItem { text: if first { "Lunch at noon?".into() } else { theirs(id, kind, first).text }, ..theirs(id, kind, first) };
     let mine = |id, kind| LineItem { from: "".into(), mine: true, first: true, delivery: Delivery::Read, read_by: "Bob".into(), ..theirs(id, kind, true) };
     vec![
         LineItem { id: 1, kind: LineKind::Notice, text: "Bob joined".into(), ..Default::default() },
@@ -174,5 +171,58 @@ fn settle(ui: &AppWindow) {
     for _ in 0..3 {
         mock_elapsed_time(Duration::from_millis(16));
         ui.window().take_snapshot().expect("a snapshot");
+    }
+}
+
+/// A message that wraps, under the sender's name or not, has room for all of it: no bubble runs
+/// into the next, and each one's time is inside it.
+#[test]
+fn a_wrapped_message_keeps_its_time() {
+    let ui = window();
+    let st = ui.global::<AppState>();
+    st.set_current("c".into());
+    st.set_current_name("friends".into());
+    st.set_current_joined(true);
+    st.set_current_members(1);
+    ui.set_show_conversation(true);
+    let long = "Lunch at noon? There is a long sentence here so that the bubble wraps onto lines, and then a few more words.";
+    let line = |id, first, mine, text: &str| LineItem {
+        id,
+        kind: LineKind::Text,
+        mine,
+        from: "Bob".into(),
+        initial: "B".into(),
+        first,
+        text: text.into(),
+        time: format!("12:0{id}").into(),
+        ..Default::default()
+    };
+    let lines = vec![line(1, true, false, long), line(2, false, false, long), line(3, true, false, "Hi"), line(4, true, true, long), line(5, false, true, "Yes")];
+    st.set_lines(ModelRc::from(Rc::new(VecModel::from(lines))));
+    settle(&ui);
+    save(&ui.window().take_snapshot().unwrap(), "wrapped.png");
+    let bounds = |e: &ElementHandle| {
+        let (p, s) = (e.absolute_position(), e.size());
+        (p.y, p.y + s.height)
+    };
+    let mut bubbles: Vec<(f32, f32)> = ElementQuery::from_root(&ui).match_descendants().match_id("MessageRow::bubble").find_all().iter().map(bounds).collect();
+    bubbles.sort_by(|a, b| a.0.total_cmp(&b.0));
+    bubbles.dedup();
+    assert_eq!(bubbles.len(), 5, "{bubbles:?}");
+    for w in bubbles.windows(2) {
+        assert!(w[0].1 <= w[1].0, "a bubble at {:?} runs into the next at {:?}", w[0], w[1]);
+    }
+    for (i, b) in bubbles.iter().enumerate() {
+        let time = format!("12:0{}", i + 1);
+        let t = ElementQuery::from_root(&ui)
+            .match_descendants()
+            .match_predicate({
+                let time = time.clone();
+                move |e| e.accessible_label().as_deref() == Some(time.as_str())
+            })
+            .find_first()
+            .unwrap_or_else(|| panic!("{time} is shown"));
+        let t = bounds(&t);
+        assert!(b.0 <= t.0 && t.1 <= b.1, "{time} at {t:?} is outside its bubble at {b:?}");
     }
 }

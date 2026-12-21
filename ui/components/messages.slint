@@ -505,26 +505,32 @@ export component MessageRow {
                             }
                             reject
                         }
-                        // A layout, so the text gives the scope its size.
-                        VerticalLayout {
-                            TextInput {
-                                text: root.line.text;
-                                read-only: true;
-                                single-line: false;
-                                color: root.ink;
-                                selection-background-color: root.line.mine ? #ffffff59 : Theme.accent.with-alpha(0.3);
-                                selection-foreground-color: root.ink;
-                                font-size: Theme.fs-body;
-                                wrap: word-wrap;
-                                init => {
-                                    root.anchor = self.anchor-position-byte-offset;
-                                    root.cursor = self.cursor-position-byte-offset;
-                                    root.focused = self.has-focus;
-                                }
-                                changed anchor-position-byte-offset => { root.anchor = self.anchor-position-byte-offset; }
-                                changed cursor-position-byte-offset => { root.cursor = self.cursor-position-byte-offset; }
-                                changed has-focus => { root.focused = self.has-focus; }
+                        // The text gives the scope its size: its height for the width it is given,
+                        // which a layout inside the scope would not pass on to the list, so a
+                        // wrapped message's row would be laid out a line short.
+                        min-width: input.min-width;
+                        preferred-width: input.preferred-width;
+                        min-height: input.preferred-height;
+                        preferred-height: input.preferred-height;
+                        input := TextInput {
+                            width: parent.width;
+                            height: parent.height;
+                            text: root.line.text;
+                            read-only: true;
+                            single-line: false;
+                            color: root.ink;
+                            selection-background-color: root.line.mine ? #ffffff59 : Theme.accent.with-alpha(0.3);
+                            selection-foreground-color: root.ink;
+                            font-size: Theme.fs-body;
+                            wrap: word-wrap;
+                            init => {
+                                root.anchor = self.anchor-position-byte-offset;
+                                root.cursor = self.cursor-position-byte-offset;
+                                root.focused = self.has-focus;
                             }
+                            changed anchor-position-byte-offset => { root.anchor = self.anchor-position-byte-offset; }
+                            changed cursor-position-byte-offset => { root.cursor = self.cursor-position-byte-offset; }
+                            changed has-focus => { root.focused = self.has-focus; }
                         }
                     }
                     if root.line.kind == LineKind.voice: VoicePill {
