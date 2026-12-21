@@ -1,49 +1,118 @@
 import { Palette } from "std-widgets.slint";
 
-export enum ThemePreference { system, light, dark }
+// The colour themes. `system` is the classic look, light or dark as the system says.
+export enum ThemePreference {
+    tokyo-night, catppuccin-mocha, everforest-dark, gruvbox-dark, kanagawa, nord,
+    classic-light, classic-dark, system,
+}
+
+// One theme's colours, for the roles the `Theme` global names.
+export struct Colors {
+    name: string,
+    dark: bool,
+    bg: color, sidebar: color, surface: color, raised: color, hover: color, selected: color, divider: color,
+    text: color, text-muted: color, text-faint: color, on-accent: color,
+    accent: color, accent-hover: color, accent-soft: color,
+    mine: color, mine-text: color, mine-meta: color, theirs: color,
+    danger: color, danger-soft: color, warn: color, warn-soft: color,
+    notice-bg: color, notice-border: color, focus-ring: color,
+    // Avatar tints, and the initial drawn on them.
+    tints: [color], on-tint: color,
+}
 
 // Every colour, size and duration the app draws with. Content never picks any of these.
 export global Theme {
-    in-out property <ThemePreference> preference;
-    out property <bool> dark: preference == ThemePreference.dark ? true
-        : preference == ThemePreference.light ? false
-        : Palette.color-scheme != ColorScheme.light;
+    // Set with choose(), which also tells the standard widgets whether the theme is dark.
+    in-out property <ThemePreference> preference: ThemePreference.tokyo-night;
+    out property <bool> dark: preference == ThemePreference.system ? Palette.color-scheme != ColorScheme.light : c.dark;
+
+    // The themes in the order Settings lists them.
+    out property <[ThemePreference]> choices: [
+        ThemePreference.tokyo-night, ThemePreference.catppuccin-mocha, ThemePreference.everforest-dark,
+        ThemePreference.gruvbox-dark, ThemePreference.kanagawa, ThemePreference.nord,
+        ThemePreference.classic-light, ThemePreference.classic-dark, ThemePreference.system,
+    ];
+    out property <[string]> names: [
+        tokyo-night-colors.name, catppuccin-mocha-colors.name, everforest-dark-colors.name,
+        gruvbox-dark-colors.name, kanagawa-colors.name, nord-colors.name,
+        classic-light-colors.name, classic-dark-colors.name, "Classic, as the system is",
+    ];
+    // Where the preference is in choices.
+    out property <int> index: preference == ThemePreference.tokyo-night ? 0
+        : preference == ThemePreference.catppuccin-mocha ? 1
+        : preference == ThemePreference.everforest-dark ? 2
+        : preference == ThemePreference.gruvbox-dark ? 3
+        : preference == ThemePreference.kanagawa ? 4
+        : preference == ThemePreference.nord ? 5
+        : preference == ThemePreference.classic-light ? 6
+        : preference == ThemePreference.classic-dark ? 7 : 8;
+
+    // The system's colour scheme, as it was before choose() first set the widgets' own.
+    property <ColorScheme> system-scheme;
+    property <bool> scheme-set;
+    public function choose(p: ThemePreference) {
+        if (!scheme-set) {
+            system-scheme = Palette.color-scheme;
+        }
+        preference = p;
+        if (p != ThemePreference.system) {
+            scheme-set = true;
+            Palette.color-scheme = p == ThemePreference.classic-light ? ColorScheme.light : ColorScheme.dark;
+        } else if (scheme-set) {
+            Palette.color-scheme = system-scheme;
+        }
+    }
+
+    property <Colors> c: preference == ThemePreference.tokyo-night ? tokyo-night-colors
+        : preference == ThemePreference.catppuccin-mocha ? catppuccin-mocha-colors
+        : preference == ThemePreference.everforest-dark ? everforest-dark-colors
+        : preference == ThemePreference.gruvbox-dark ? gruvbox-dark-colors
+        : preference == ThemePreference.kanagawa ? kanagawa-colors
+        : preference == ThemePreference.nord ? nord-colors
+        : preference == ThemePreference.classic-light ? classic-light-colors
+        : preference == ThemePreference.classic-dark ? classic-dark-colors
+        : Palette.color-scheme != ColorScheme.light ? classic-dark-colors : classic-light-colors;
 
     // Surfaces
-    out property <color> bg: dark ? #111317 : #f4f5f7;
-    out property <color> sidebar: dark ? #16191e : #ffffff;
-    out property <color> surface: dark ? #1c2027 : #ffffff;
-    out property <color> raised: dark ? #232832 : #eef0f3;
-    out property <color> hover: dark ? #262c36 : #e9ecf0;
-    out property <color> selected: dark ? #1f3b38 : #dcf1ee;
-    out property <color> divider: dark ? #2a2f38 : #e2e5ea;
+    out property <color> bg: c.bg;
+    out property <color> sidebar: c.sidebar;
+    out property <color> surface: c.surface;
+    out property <color> raised: c.raised;
+    out property <color> hover: c.hover;
+    out property <color> selected: c.selected;
+    out property <color> divider: c.divider;
 
     // Text
-    out property <color> text: dark ? #e8eaed : #1b1e23;
-    out property <color> text-muted: dark ? #9aa1ab : #5c6470;
-    out property <color> text-faint: dark ? #8a919c : #6b737f;
-    out property <color> on-accent: #ffffff;
+    out property <color> text: c.text;
+    out property <color> text-muted: c.text-muted;
+    out property <color> text-faint: c.text-faint;
+    out property <color> on-accent: c.on-accent;
 
     // Accent and bubbles
-    out property <color> accent: dark ? #2bb5a0 : #0d8a78;
-    out property <color> accent-hover: dark ? #35c7b1 : #0b7a6a;
-    out property <color> accent-soft: dark ? #1d3d39 : #d5efeb;
-    out property <color> mine: dark ? #145a50 : #0d8a78;
-    out property <color> mine-text: #ffffff;
-    out property <color> mine-meta: #d7f3ee;
-    out property <color> theirs: dark ? #232832 : #ffffff;
-    out property <color> danger: dark ? #f07178 : #c4343d;
-    out property <color> danger-soft: dark ? #3a2226 : #fbe3e5;
-    out property <color> warn: dark ? #e5b454 : #9a6a00;
-    out property <color> warn-soft: dark ? #3a3220 : #fff3d6;
+    out property <color> accent: c.accent;
+    out property <color> accent-hover: c.accent-hover;
+    out property <color> accent-soft: c.accent-soft;
+    out property <color> mine: c.mine;
+    out property <color> mine-text: c.mine-text;
+    out property <color> mine-meta: c.mine-meta;
+    out property <color> theirs: c.theirs;
+    out property <color> danger: c.danger;
+    out property <color> danger-soft: c.danger-soft;
+    out property <color> warn: c.warn;
+    out property <color> warn-soft: c.warn-soft;
+    // The same red in every theme.
     out property <color> recording: #e5484d;
 
     // Reserved for the app's own notices: content cannot produce this frame.
-    out property <color> notice-bg: dark ? #1a1e25 : #e9ecf1;
-    out property <color> notice-border: dark ? #333a46 : #cfd5dd;
-    out property <color> focus-ring: dark ? #7fdccd : #0a5f53;
+    out property <color> notice-bg: c.notice-bg;
+    out property <color> notice-border: c.notice-border;
+    out property <color> focus-ring: c.focus-ring;
 
-    // Radio mode: a faceplate that is dark in either theme, and its backlit display.
+    // Avatar tints, picked by a hash of the member's key so a name cannot choose one.
+    out property <[color]> tints: c.tints;
+    out property <color> on-tint: c.on-tint;
+
+    // Radio mode: a faceplate that is dark in every theme, and its backlit display.
     out property <color> faceplate: #212429;
     out property <color> faceplate-edge: #3a3f46;
     out property <color> grille: #0b0c0d;
@@ -78,8 +147,155 @@ export global Theme {
     // Narrow windows (phones) stack the chat list and the conversation.
     out property <length> breakpoint: 720px;
 
-    // Avatar tints, picked by a hash of the member's key so a name cannot choose one.
-    out property <[color]> tints: dark
-        ? [#4f8cc9, #c97a4f, #8f6fd1, #4fae7a, #c95f86, #b3a03f, #3fa6b3, #d16f6f]
-        : [#2f6fae, #b0602f, #6e4fb8, #2f8e5a, #b0446d, #8e7d1f, #1f8592, #b84f4f];
+    // The themes. Each takes its colours as they are from the palette its comment names, and
+    // mixes two of them, `a.mix(b, f)` (f of a, the rest b), where the palette has no softer
+    // shade of a colour. The comment over each line names the palette's colours in order.
+
+    // hushphone's own look.
+    property <Colors> classic-light-colors: {
+        name: "Classic light", dark: false,
+        bg: #f4f5f7, sidebar: #ffffff, surface: #ffffff, raised: #eef0f3, hover: #e9ecf0, selected: #dcf1ee, divider: #e2e5ea,
+        text: #1b1e23, text-muted: #5c6470, text-faint: #6b737f, on-accent: #ffffff,
+        accent: #0d8a78, accent-hover: #0b7a6a, accent-soft: #d5efeb,
+        mine: #0d8a78, mine-text: #ffffff, mine-meta: #d7f3ee, theirs: #ffffff,
+        danger: #c4343d, danger-soft: #fbe3e5, warn: #9a6a00, warn-soft: #fff3d6,
+        notice-bg: #e9ecf1, notice-border: #cfd5dd, focus-ring: #0a5f53,
+        tints: [#2f6fae, #b0602f, #6e4fb8, #2f8e5a, #b0446d, #8e7d1f, #1f8592, #b84f4f], on-tint: #ffffff,
+    };
+    property <Colors> classic-dark-colors: {
+        name: "Classic dark", dark: true,
+        bg: #111317, sidebar: #16191e, surface: #1c2027, raised: #232832, hover: #262c36, selected: #1f3b38, divider: #2a2f38,
+        text: #e8eaed, text-muted: #9aa1ab, text-faint: #8a919c, on-accent: #ffffff,
+        accent: #2bb5a0, accent-hover: #35c7b1, accent-soft: #1d3d39,
+        mine: #145a50, mine-text: #ffffff, mine-meta: #d7f3ee, theirs: #232832,
+        danger: #f07178, danger-soft: #3a2226, warn: #e5b454, warn-soft: #3a3220,
+        notice-bg: #1a1e25, notice-border: #333a46, focus-ring: #7fdccd,
+        tints: [#4f8cc9, #c97a4f, #8f6fd1, #4fae7a, #c95f86, #b3a03f, #3fa6b3, #d16f6f], on-tint: #ffffff,
+    };
+
+    // Tokyo Night ("night" style), from tokyonight.nvim, lua/tokyonight/colors/storm.lua and
+    // night.lua, and bg_visual from extras/kitty/tokyonight_night.conf:
+    // https://github.com/folke/tokyonight.nvim (Apache License 2.0, Folke Lemaitre)
+    property <Colors> tokyo-night-colors: {
+        name: "Tokyo Night", dark: true,
+        // bg, bg_dark, bg_dark, bg_highlight, fg_gutter, bg_visual, bg_highlight
+        bg: #1a1b26, sidebar: #16161e, surface: #16161e, raised: #292e42, hover: #3b4261, selected: #283457, divider: #292e42,
+        // fg, fg_dark, dark5, bg
+        text: #c0caf5, text-muted: #a9b1d6, text-faint: #737aa2, on-accent: #1a1b26,
+        // blue, cyan, blue7
+        accent: #7aa2f7, accent-hover: #7dcfff, accent-soft: #394b70,
+        // blue7, fg, fg_dark, bg_highlight
+        mine: #394b70, mine-text: #c0caf5, mine-meta: #a9b1d6, theirs: #292e42,
+        // red, red with bg, yellow, yellow with bg
+        danger: #f7768e, danger-soft: #f7768e.mix(#1a1b26, 0.2), warn: #e0af68, warn-soft: #e0af68.mix(#1a1b26, 0.2),
+        // bg_dark, terminal_black, cyan
+        notice-bg: #16161e, notice-border: #414868, focus-ring: #7dcfff,
+        // red, green, yellow, blue, magenta, cyan, orange, green1; bg
+        tints: [#f7768e, #9ece6a, #e0af68, #7aa2f7, #bb9af7, #7dcfff, #ff9e64, #73daca], on-tint: #1a1b26,
+    };
+
+    // Catppuccin, Mocha, from Catppuccin's palette.json:
+    // https://github.com/catppuccin/palette (MIT License, Copyright (c) 2021 Catppuccin)
+    property <Colors> catppuccin-mocha-colors: {
+        name: "Catppuccin Mocha", dark: true,
+        // base, mantle, mantle, surface0, surface1, surface1, surface0
+        bg: #1e1e2e, sidebar: #181825, surface: #181825, raised: #313244, hover: #45475a, selected: #45475a, divider: #313244,
+        // text, subtext0, overlay2, crust
+        text: #cdd6f4, text-muted: #a6adc8, text-faint: #9399b2, on-accent: #11111b,
+        // blue, lavender, surface1
+        accent: #89b4fa, accent-hover: #b4befe, accent-soft: #45475a,
+        // surface2, text, subtext1, surface0
+        mine: #585b70, mine-text: #cdd6f4, mine-meta: #bac2de, theirs: #313244,
+        // red, red with base, yellow, yellow with base
+        danger: #f38ba8, danger-soft: #f38ba8.mix(#1e1e2e, 0.2), warn: #f9e2af, warn-soft: #f9e2af.mix(#1e1e2e, 0.2),
+        // mantle, surface2, lavender
+        notice-bg: #181825, notice-border: #585b70, focus-ring: #b4befe,
+        // red, green, yellow, blue, pink, teal, peach, lavender; crust
+        tints: [#f38ba8, #a6e3a1, #f9e2af, #89b4fa, #f5c2e7, #94e2d5, #fab387, #b4befe], on-tint: #11111b,
+    };
+
+    // Everforest, dark, medium contrast, from everforest, autoload/everforest.vim:
+    // https://github.com/sainnhe/everforest (MIT License, Copyright (c) 2019 sainnhe)
+    property <Colors> everforest-dark-colors: {
+        name: "Everforest dark", dark: true,
+        // bg0, bg_dim, bg_dim, bg2, bg3, bg_green, bg3
+        bg: #2d353b, sidebar: #232a2e, surface: #232a2e, raised: #3d484d, hover: #475258, selected: #425047, divider: #475258,
+        // fg, grey2, grey1, bg_dim
+        text: #d3c6aa, text-muted: #9da9a0, text-faint: #859289, on-accent: #232a2e,
+        // green, aqua, bg_green
+        accent: #a7c080, accent-hover: #83c092, accent-soft: #425047,
+        // bg_blue, fg, grey2, bg1
+        mine: #3a515d, mine-text: #d3c6aa, mine-meta: #9da9a0, theirs: #343f44,
+        // red, bg_red, yellow, bg_yellow
+        danger: #e67e80, danger-soft: #514045, warn: #dbbc7f, warn-soft: #4d4c43,
+        // bg_dim, bg5, green
+        notice-bg: #232a2e, notice-border: #56635f, focus-ring: #a7c080,
+        // red, green, yellow, blue, purple, aqua, orange, grey2; bg_dim
+        tints: [#e67e80, #a7c080, #dbbc7f, #7fbbb3, #d699b6, #83c092, #e69875, #9da9a0], on-tint: #232a2e,
+    };
+
+    // Gruvbox, dark, from gruvbox, colors/gruvbox.vim:
+    // https://github.com/morhetz/gruvbox (MIT/X11 License, as its README says; Pavel Pertsev)
+    property <Colors> gruvbox-dark-colors: {
+        name: "Gruvbox dark", dark: true,
+        // dark0, dark0_hard, dark0_soft, dark1, dark2, dark2, dark1
+        bg: #282828, sidebar: #1d2021, surface: #32302f, raised: #3c3836, hover: #504945, selected: #504945, divider: #3c3836,
+        // light1, light3, light4, dark0_hard
+        text: #ebdbb2, text-muted: #bdae93, text-faint: #a89984, on-accent: #1d2021,
+        // bright_aqua, bright_green, dark2
+        accent: #8ec07c, accent-hover: #b8bb26, accent-soft: #504945,
+        // dark3, light1, light2, dark1
+        mine: #665c54, mine-text: #ebdbb2, mine-meta: #d5c4a1, theirs: #3c3836,
+        // bright_red, bright_red with dark0, bright_yellow, bright_yellow with dark0
+        danger: #fb4934, danger-soft: #fb4934.mix(#282828, 0.2), warn: #fabd2f, warn-soft: #fabd2f.mix(#282828, 0.2),
+        // dark0_hard, dark3, bright_yellow
+        notice-bg: #1d2021, notice-border: #665c54, focus-ring: #fabd2f,
+        // bright_red, bright_green, bright_yellow, bright_blue, bright_purple, bright_aqua,
+        // bright_orange, light2; dark0_hard
+        tints: [#fb4934, #b8bb26, #fabd2f, #83a598, #d3869b, #8ec07c, #fe8019, #d5c4a1], on-tint: #1d2021,
+    };
+
+    // Kanagawa ("wave"), from kanagawa.nvim, lua/kanagawa/colors.lua:
+    // https://github.com/rebelot/kanagawa.nvim (MIT License, Copyright (c) 2021 Tommaso Laurenzi)
+    property <Colors> kanagawa-colors: {
+        name: "Kanagawa", dark: true,
+        // sumiInk3, sumiInk1, sumiInk4, sumiInk5, sumiInk6, waveBlue1, sumiInk5
+        bg: #1f1f28, sidebar: #181820, surface: #2a2a37, raised: #363646, hover: #54546d, selected: #223249, divider: #363646,
+        // fujiWhite, oldWhite, springViolet1, sumiInk0
+        text: #dcd7ba, text-muted: #c8c093, text-faint: #938aa9, on-accent: #16161d,
+        // crystalBlue, springBlue, waveBlue2
+        accent: #7e9cd8, accent-hover: #7fb4ca, accent-soft: #2d4f67,
+        // waveBlue2, fujiWhite, oldWhite, sumiInk4
+        mine: #2d4f67, mine-text: #dcd7ba, mine-meta: #c8c093, theirs: #2a2a37,
+        // waveRed, waveRed with sumiInk3, carpYellow, carpYellow with sumiInk3
+        danger: #e46876, danger-soft: #e46876.mix(#1f1f28, 0.2), warn: #e6c384, warn-soft: #e6c384.mix(#1f1f28, 0.2),
+        // sumiInk1, sumiInk6, springBlue
+        notice-bg: #181820, notice-border: #54546d, focus-ring: #7fb4ca,
+        // waveRed, springGreen, carpYellow, crystalBlue, sakuraPink, waveAqua2, surimiOrange,
+        // springViolet2; sumiInk0
+        tints: [#e46876, #98bb6c, #e6c384, #7e9cd8, #d27e99, #7aa89f, #ffa066, #9cabca], on-tint: #16161d,
+    };
+
+    // Nord, from Nord, src/nord.css:
+    // https://github.com/nordtheme/nord (MIT License, Copyright (c) 2016-present Sven Greb)
+    // Except #9aa5bc, which is not Nord's: nord3 lightened, as sloth's Nord has it, for faint
+    // text to be read on nord0 and nord1. Nord's red, nord11, is too dark to read on nord1, so the
+    // surfaces are all nord0 and it is not among the tints.
+    property <Colors> nord-colors: {
+        name: "Nord", dark: true,
+        // nord0, nord0, nord0, nord2, nord3, nord3, nord2
+        bg: #2e3440, sidebar: #2e3440, surface: #2e3440, raised: #434c5e, hover: #4c566a, selected: #4c566a, divider: #434c5e,
+        // nord6, nord4, nord3 lightened, nord0
+        text: #eceff4, text-muted: #d8dee9, text-faint: #9aa5bc, on-accent: #2e3440,
+        // nord8, nord7, nord3
+        accent: #88c0d0, accent-hover: #8fbcbb, accent-soft: #4c566a,
+        // nord3, nord6, nord4, nord1
+        mine: #4c566a, mine-text: #eceff4, mine-meta: #d8dee9, theirs: #3b4252,
+        // nord11, nord11 with nord0, nord13, nord13 with nord0
+        danger: #bf616a, danger-soft: #bf616a.mix(#2e3440, 0.2), warn: #ebcb8b, warn-soft: #ebcb8b.mix(#2e3440, 0.2),
+        // nord1, nord3, nord8
+        notice-bg: #3b4252, notice-border: #4c566a, focus-ring: #88c0d0,
+        // nord8, nord14, nord13, nord15, nord12, nord7, nord9, nord4; nord0
+        tints: [#88c0d0, #a3be8c, #ebcb8b, #b48ead, #d08770, #8fbcbb, #81a1c1, #d8dee9], on-tint: #2e3440,
+    };
 }

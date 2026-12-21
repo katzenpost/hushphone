@@ -1464,10 +1464,10 @@ component SettingsDialog inherits Dialog {
         Row {
             FieldLabel { text: "Theme"; vertical-alignment: center; }
             ComboBox {
-                model: ["System", "Light", "Dark"];
-                current-index: Theme.preference == ThemePreference.light ? 1 : Theme.preference == ThemePreference.dark ? 2 : 0;
+                model: Theme.names;
+                current-index: Theme.index;
                 selected(v) => {
-                    Theme.preference = self.current-index == 1 ? ThemePreference.light : self.current-index == 2 ? ThemePreference.dark : ThemePreference.system;
+                    Theme.choose(Theme.choices[self.current-index]);
                 }
             }
         }

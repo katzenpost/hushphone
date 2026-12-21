@@ -35,7 +35,10 @@
   send, never on their own, so that nobody can post to a group and watch for a receipt to learn
   whether a member is online: a message shows as read once a member has said something since.
 - **F10** hides the window's contents at once.
-- **Theme** follows the system, and is dark when the system does not say. Settings can fix it to light or dark.
+- **Theme** is Tokyo Night unless Settings chooses another: Catppuccin Mocha, Everforest dark,
+  Gruvbox dark, Kanagawa, Nord, or hushphone's classic look, light, dark or as the system is. A
+  theme applies as soon as it is chosen. Settings saved by an older version keep its light or dark;
+  its "system" becomes Tokyo Night.
 - **Screen security**, on Android, is off unless you turn it on in Settings; when on, hushphone's
   screens are hidden from screenshots, screen recordings and the recent-apps preview.
 - **Emergency wipe**, in the + menu, opens a large button: hold it for 2 seconds, until the ring

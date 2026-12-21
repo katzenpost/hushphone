@@ -14,13 +14,39 @@ use crate::backend::Attachments;
 /// name in the data directory.
 pub const FILE: &str = "settings.toml";
 
+/// The colour theme, as `ui/theme.slint` has them.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "kebab-case", from = "String")]
 pub enum ThemeChoice {
     #[default]
-    System,
-    Light,
-    Dark,
+    TokyoNight,
+    CatppuccinMocha,
+    EverforestDark,
+    GruvboxDark,
+    Kanagawa,
+    Nord,
+    ClassicLight,
+    ClassicDark,
+    /// The classic look, light or dark as the system is.
+    ClassicSystem,
+}
+
+/// Older versions wrote `system`, `light` and `dark`: `system` was the default, so it becomes
+/// today's, and the others the classic look. A name from a newer version is the default too.
+impl From<String> for ThemeChoice {
+    fn from(name: String) -> ThemeChoice {
+        match name.as_str() {
+            "catppuccin-mocha" => ThemeChoice::CatppuccinMocha,
+            "everforest-dark" => ThemeChoice::EverforestDark,
+            "gruvbox-dark" => ThemeChoice::GruvboxDark,
+            "kanagawa" => ThemeChoice::Kanagawa,
+            "nord" => ThemeChoice::Nord,
+            "classic-light" | "light" => ThemeChoice::ClassicLight,
+            "classic-dark" | "dark" => ThemeChoice::ClassicDark,
+            "classic-system" => ThemeChoice::ClassicSystem,
+            _ => ThemeChoice::TokyoNight,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -156,7 +182,7 @@ mod tests {
         let s = Settings {
             name: "alice".into(),
             daemon: "@katzenpost".into(),
-            theme: ThemeChoice::Dark,
+            theme: ThemeChoice::ClassicDark,
             ..Settings::default()
         };
         assert_eq!(s.replica(), crate::mesh::BRIDGE);
@@ -193,6 +219,26 @@ mod tests {
         assert_eq!(Settings::load(&f).unwrap(), Some(s.clone()));
         // A second start finds them sealed alone.
         assert_eq!(Settings::open(dir.path(), &f), (s, None));
+    }
+
+    /// Tokyo Night when no theme is chosen, as when an older version followed the system; its
+    /// light and dark are the classic look; and a theme from a newer version is not an error.
+    #[test]
+    fn themes_old_and_new_are_read() {
+        let theme = |text: &str| toml::from_str::<Settings>(text).unwrap().theme;
+        assert_eq!(Settings::default().theme, ThemeChoice::TokyoNight);
+        assert_eq!(theme("name = \"a\"\n"), ThemeChoice::TokyoNight);
+        assert_eq!(theme("theme = \"system\"\n"), ThemeChoice::TokyoNight);
+        assert_eq!(theme("theme = \"light\"\n"), ThemeChoice::ClassicLight);
+        assert_eq!(theme("theme = \"dark\"\n"), ThemeChoice::ClassicDark);
+        assert_eq!(theme("theme = \"solarized\"\n"), ThemeChoice::TokyoNight);
+        use ThemeChoice::*;
+        for t in [TokyoNight, CatppuccinMocha, EverforestDark, GruvboxDark, Kanagawa, Nord, ClassicLight, ClassicDark, ClassicSystem] {
+            let s = Settings { theme: t, ..Settings::default() };
+            let text = toml::to_string(&s).unwrap();
+            assert_eq!(toml::from_str::<Settings>(&text).unwrap().theme, t);
+        }
+        assert!(toml::to_string(&Settings { theme: ThemeChoice::GruvboxDark, ..Settings::default() }).unwrap().contains("theme = \"gruvbox-dark\""));
     }
 
     #[test]

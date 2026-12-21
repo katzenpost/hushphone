@@ -198,11 +198,7 @@ pub fn start(ui: &AppWindow, mut setup: Setup) {
     st.set_screen_security(settings.screen_security);
     st.set_my_name(settings.name.clone().into());
     st.set_key_deletion(key_deletion(&settings).into());
-    ui.global::<Theme>().set_preference(match settings.theme {
-        ThemeChoice::System => ThemePreference::System,
-        ThemeChoice::Light => ThemePreference::Light,
-        ThemeChoice::Dark => ThemePreference::Dark,
-    });
+    ui.global::<Theme>().invoke_choose(theme_preference(settings.theme));
     let voice = Voice::new(setup.cache_dir.join("voice"));
     let app = App {
         ui: ui.as_weak(),
@@ -398,11 +394,7 @@ fn wire(ui: &AppWindow) {
                 app.notice("This app may only reach kpclientd over a unix socket until it restarts.", true);
             }
             if let Some(ui) = app.ui.upgrade() {
-                app.settings.theme = match ui.global::<Theme>().get_preference() {
-                    ThemePreference::Light => ThemeChoice::Light,
-                    ThemePreference::Dark => ThemeChoice::Dark,
-                    _ => ThemeChoice::System,
-                };
+                app.settings.theme = theme_choice(ui.global::<Theme>().get_preference());
             }
             if let Err(e) = app.save_settings() {
                 app.notice(&format!("Couldn't save the settings: {e}"), true);
@@ -1380,6 +1372,34 @@ impl App {
 
 /// A line about a join to logcat, or stderr off Android, under `hushphone-join`: the group by a
 /// short hash of its local id, so the log names no group.
+fn theme_preference(t: ThemeChoice) -> ThemePreference {
+    match t {
+        ThemeChoice::TokyoNight => ThemePreference::TokyoNight,
+        ThemeChoice::CatppuccinMocha => ThemePreference::CatppuccinMocha,
+        ThemeChoice::EverforestDark => ThemePreference::EverforestDark,
+        ThemeChoice::GruvboxDark => ThemePreference::GruvboxDark,
+        ThemeChoice::Kanagawa => ThemePreference::Kanagawa,
+        ThemeChoice::Nord => ThemePreference::Nord,
+        ThemeChoice::ClassicLight => ThemePreference::ClassicLight,
+        ThemeChoice::ClassicDark => ThemePreference::ClassicDark,
+        ThemeChoice::ClassicSystem => ThemePreference::System,
+    }
+}
+
+fn theme_choice(p: ThemePreference) -> ThemeChoice {
+    match p {
+        ThemePreference::CatppuccinMocha => ThemeChoice::CatppuccinMocha,
+        ThemePreference::EverforestDark => ThemeChoice::EverforestDark,
+        ThemePreference::GruvboxDark => ThemeChoice::GruvboxDark,
+        ThemePreference::Kanagawa => ThemeChoice::Kanagawa,
+        ThemePreference::Nord => ThemeChoice::Nord,
+        ThemePreference::ClassicLight => ThemeChoice::ClassicLight,
+        ThemePreference::ClassicDark => ThemeChoice::ClassicDark,
+        ThemePreference::System => ThemeChoice::ClassicSystem,
+        _ => ThemeChoice::TokyoNight,
+    }
+}
+
 /// The answer Settings shows to "Hardware-enforced key deletion".
 fn key_deletion(s: &Settings) -> &'static str {
     match s.hardware_key_deletion {
