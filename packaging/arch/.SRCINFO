@@ -20,6 +20,7 @@ pkgbase = hushphone
 	depends = libxkbcommon
 	depends = libxkbcommon-x11
 	depends = wayland
+	optdepends = noto-fonts-emoji: emoji in colour
 	options = !lto
 	source = hushphone-0.3.6.tar.gz::https://github.com/katzenpost/hushphone/archive/refs/tags/v0.3.6.tar.gz
 	sha256sums = e322a722aa312282357a6a19357ae29b5437c255bb4d553f780f3a3ac61b8c9c

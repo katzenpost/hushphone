@@ -37,7 +37,7 @@ and run `hushphone`.
 Linux, on the mesh, through namenlos's bridge replica. You need [Rust](https://rustup.rs).
 
 ```sh
-sudo apt install git pkg-config libasound2-dev libfontconfig-dev
+sudo apt install git pkg-config libasound2-dev libfontconfig-dev fonts-noto-color-emoji
 git clone https://github.com/katzenpost/hushphone && cd hushphone
 cargo run --release -- --transport reticulum --replica 162.220.11.225:4242
 ```
@@ -90,7 +90,7 @@ newcomer's key and leave them in the mailbox. [docs/vouchers.md](docs/vouchers.m
 
 - [Building and running](docs/building.md): the three transports, the Android APK, the Debian package, releases
 - [Android](docs/android.md) and [flags](docs/flags.md)
-- [Using it](docs/using.md), with audio-only mode, ping, the colour themes and wallpapers, and [vouchers](docs/vouchers.md)
+- [Using it](docs/using.md), with emoji, audio-only mode, ping, the colour themes and wallpapers, and [vouchers](docs/vouchers.md)
 - [Security](docs/SECURITY.md): what protects the state, memory and process, and the known gaps
 
 The code is in `src/` (`backend.rs` the client, `bridge.rs` and `model.rs` between it and the
@@ -112,3 +112,5 @@ against a live `kpclientd` and only when `HUSH_INTEROP` is set. AGPL-3.0-only; s
 [LICENSE](LICENSE).
 
 Tokyo Night's wallpaper is a photo of Tokyo Tower at night by Walkerssk, CC0, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Illuminated_buildings_and_Tokyo_Tower_at_night_-_Cityscape_in_Minato-ku,_Tokyo_(2017-03_by_Walkerssk_@Pixabay_2138168).jpg); see [ui/wallpapers/CREDITS.md](ui/wallpapers/CREDITS.md).
+
+The emoji picker's names and groups are Unicode's [emoji-test.txt](https://unicode.org/Public/emoji/15.0/emoji-test.txt) (Emoji 15.0), under the [Unicode License v3](https://www.unicode.org/license.txt); see [src/emoji.txt](src/emoji.txt).

@@ -1,12 +1,13 @@
 import { ListView, LineEdit, TextEdit, ComboBox, Spinner, Palette, Switch } from "std-widgets.slint";
 import { Theme, ThemePreference } from "theme.slint";
-import { AppState, Actions, Clock, ChatItem, LineItem, MemberItem, Connection, LineKind, Delivery } from "globals.slint";
+import { AppState, Actions, Clock, ChatItem, LineItem, MemberItem, Connection, LineKind, Delivery, Emoji, EmojiItem, EmojiEdit } from "globals.slint";
 import { Stable, ListTouch, Icon, IconButton, IconSwitch, Button, Avatar, Badge } from "components/controls.slint";
 import { MessageRow, NoticeRow } from "components/messages.slint";
 import { Wallpaper, WallpaperKind, Backdrop } from "components/wallpaper.slint";
 import { Dialog, Hint, FieldLabel } from "components/dialog.slint";
+import { EmojiPicker } from "components/emoji.slint";
 
-export { AppState, Actions, Clock, Theme, ThemePreference, Connection, LineKind, Delivery, ChatItem, LineItem, MemberItem, Wallpaper, WallpaperKind }
+export { AppState, Actions, Clock, Theme, ThemePreference, Connection, LineKind, Delivery, ChatItem, LineItem, MemberItem, Wallpaper, WallpaperKind, Emoji, EmojiItem, EmojiEdit }
 
 component ConnectionDot {
     width: 8px;
@@ -469,6 +470,13 @@ component RadioPanel inherits Rectangle {
 component Composer inherits Rectangle {
     background: Theme.surface;
     private property <string> draft;
+    private property <bool> emoji-open;
+    // The message field's selection, as byte offsets into the draft; and where an emoji put in
+    // leaves the cursor, with a count of the times, so that the same place twice still moves it.
+    private property <int> anchor;
+    private property <int> cursor;
+    private property <int> place-at;
+    private property <int> placed;
     height: lay.preferred-height;
     vertical-stretch: 0;
 
@@ -478,7 +486,20 @@ component Composer inherits Rectangle {
         root.draft = "";
     }
 
+    // In place of the selection, or at the cursor; the cursor goes after it.
+    function put-emoji(emoji: string) {
+        let edit = Emoji.insert(root.draft, root.anchor, root.cursor, emoji);
+        root.draft = edit.text;
+        root.place-at = edit.cursor;
+        root.placed += 1;
+        Emoji.used(emoji);
+    }
+
     lay := VerticalLayout {
+        if root.emoji-open && !AppState.recording: Rectangle { height: 1px; background: Theme.divider; }
+        if root.emoji-open && !AppState.recording: EmojiPicker {
+            chosen(emoji) => { root.put-emoji(emoji); }
+        }
         Rectangle { height: 1px; background: Theme.divider; }
 
         HorizontalLayout {
@@ -534,6 +555,21 @@ component Composer inherits Rectangle {
                 }
             }
             if !AppState.recording: VerticalLayout {
+                alignment: end;
+                padding-bottom: 18px;
+                IconButton {
+                    icon: @image-url("icons/smile.svg");
+                    label: root.emoji-open ? "Close emoji" : "Emoji";
+                    tint: root.emoji-open ? Theme.accent : Theme.text-muted;
+                    enabled: AppState.current-joined;
+                    activated => {
+                        root.emoji-open = !root.emoji-open;
+                        // Recently used as it is now.
+                        if (root.emoji-open) { Emoji.browse(); }
+                    }
+                }
+            }
+            if !AppState.recording: VerticalLayout {
                 horizontal-stretch: 1;
                 spacing: 2px;
                 Rectangle {
@@ -563,6 +599,23 @@ component Composer inherits Rectangle {
                                     field.content-y = -p.y;
                                 } else if (p.y + line.preferred-height + field.content-y > field.height) {
                                     field.content-y = field.height - p.y - line.preferred-height;
+                                }
+                            }
+                            init => {
+                                root.anchor = self.anchor-position-byte-offset;
+                                root.cursor = self.cursor-position-byte-offset;
+                            }
+                            changed anchor-position-byte-offset => { root.anchor = self.anchor-position-byte-offset; }
+                            changed cursor-position-byte-offset => { root.cursor = self.cursor-position-byte-offset; }
+                            // The picker put an emoji in: the cursor goes after it.
+                            property <int> placed: root.placed;
+                            changed placed => { self.set-selection-offsets(root.place-at, root.place-at); }
+                            // A `:name:` shortcode just typed becomes its emoji.
+                            edited => {
+                                let edit = Emoji.shortcode(self.text, self.cursor-position-byte-offset);
+                                if (edit.cursor >= 0) {
+                                    root.draft = edit.text;
+                                    self.set-selection-offsets(edit.cursor, edit.cursor);
                                 }
                             }
                             enabled: AppState.current-joined;

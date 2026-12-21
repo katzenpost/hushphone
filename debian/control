@@ -26,7 +26,8 @@ Depends: ${shlibs:Depends},
          libxi6,
          libxkbcommon-x11-0,
          libxkbcommon0
-Recommends: katzenpost
+Recommends: katzenpost,
+            fonts-noto-color-emoji
 Suggests: apparmor
 Description: group chat with push-to-talk voice over the Katzenpost mixnet
  hushphone is a group chat client for the Katzenpost mix network, with

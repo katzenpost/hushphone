@@ -7,6 +7,18 @@
   screenshots.
 - **Talk** by holding the microphone button, or Space while it has focus; let go to send. Escape,
   or dragging away, cancels.
+- **Emoji.** The smiley beside the paperclip opens the picker: a tab for each group, Recently
+  used first, a search by name, and the hand that sets the skin tone. A press puts the emoji in
+  your message at the cursor, and the picker stays open for more; press the smiley again to close
+  it. A `:name:` shortcode, such as `:thumbs_up:` or `:red_heart:`, becomes its emoji as you type
+  the closing colon: the name is Unicode's, in lower case with `_` for spaces. A message of one to
+  three emoji alone is shown larger. Emoji are sent as plain text, so katzenqt and sloth get them
+  as they get any other text. hushphone draws them with the system's colour emoji font: Android
+  has one; on Linux it is usually installed (`fonts-noto-color-emoji` on Debian and Ubuntu,
+  `noto-fonts-emoji` on Arch), and on FreeBSD `pkg install noto-emoji` adds it. Without one,
+  emoji show as boxes or in black and white. Recently used is kept with your settings, sealed
+  with the state, and goes with it in a wipe.
+  ![The emoji picker open over a group, in Tokyo Night](emoji.png)
 - **Audio only**, the speaker switch in a group's header, turns the group into a two-way radio:
   voice messages received from then on play by themselves, one at a time in the order they
   arrive, and you hold the big button to talk. A dot marks a voice message not yet played.

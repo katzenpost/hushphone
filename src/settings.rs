@@ -148,6 +148,9 @@ pub struct Settings {
     /// Android: keep hushphone's screens out of screenshots, screen recordings and the
     /// recent-apps preview. Opt-in: off when unset.
     pub screen_security: bool,
+    /// The emoji picked lately, the latest first, for the picker's Recently used.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub recent_emoji: Vec<String>,
     /// Where an older version kept petnames; moved into the sealed contacts at start and
     /// emptied.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]

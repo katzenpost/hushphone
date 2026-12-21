@@ -169,6 +169,7 @@ pub fn line_item(
             item.kind = LineKind::Text;
             let (body, long) = text::body(&l.line.text);
             item.collapsed = long && !expanded;
+            item.big = crate::emoji::only_emoji(&body);
             item.text = if item.collapsed { text::collapsed(&body) } else { body }.into();
         }
     }

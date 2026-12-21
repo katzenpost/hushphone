@@ -7,6 +7,7 @@ pub mod backend;
 pub mod bridge;
 pub mod contacts;
 pub mod effects;
+pub mod emoji;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 pub mod harden;
 pub mod keys;
@@ -35,6 +36,7 @@ pub use bridge::Setup;
 /// Open the window and run until it closes.
 pub fn run(setup: Setup) -> Result<(), slint::PlatformError> {
     let ui = AppWindow::new()?;
+    let _ = emoji::prefer_colour_emoji();
     bridge::start(&ui, setup);
     ui.run()
 }

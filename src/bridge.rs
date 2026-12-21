@@ -275,6 +275,18 @@ pub fn start(ui: &AppWindow, mut setup: Setup) {
 }
 
 fn wire(ui: &AppWindow) {
+    crate::emoji::wire(
+        ui,
+        || with_app(|app| app.settings.recent_emoji.clone()).unwrap_or_default(),
+        |emoji| {
+            with_app(|app| {
+                crate::emoji::used(&mut app.settings.recent_emoji, emoji);
+                // Sealed with the state, as the other settings are; while it is locked, only for
+                // this run. Not worth a notice if it fails.
+                let _ = app.save_settings();
+            });
+        },
+    );
     let a = ui.global::<Actions>();
     a.on_choose_name(|name| {
         with_app(|app| {
