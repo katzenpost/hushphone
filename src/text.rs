@@ -40,23 +40,37 @@ fn is_default_ignorable(c: char) -> bool {
 }
 
 /// A name or file name for one line of display: no invisible characters or line breaks, runs of
-/// whitespace made one space, and at most `max` characters.
+/// whitespace made one space, and at most `max` characters, cut between graphemes. An emoji of
+/// Unicode's list keeps the joiners and selectors it is made of, as 👨‍👩‍👧 or ❤️ do: it is drawn as
+/// one picture, so they cannot make two names look alike.
 pub fn identifier(s: &str, max: usize) -> String {
     let mut out = String::with_capacity(s.len());
     let mut space = false;
-    for c in s.chars().filter(|&c| !is_default_ignorable(c)) {
-        if c.is_whitespace() {
-            space = true;
-            continue;
+    for g in s.graphemes(true) {
+        let whole = g.chars().any(is_default_ignorable) && crate::emoji::is_emoji(g);
+        for c in g.chars().filter(|&c| whole || !is_default_ignorable(c)) {
+            if c.is_whitespace() {
+                space = true;
+                continue;
+            }
+            if space && !out.is_empty() {
+                out.push(' ');
+            }
+            space = false;
+            out.push(if c.is_control() { '\u{FFFD}' } else { c });
         }
-        if space && !out.is_empty() {
-            out.push(' ');
-        }
-        space = false;
-        out.push(if c.is_control() { '\u{FFFD}' } else { c });
     }
     if out.chars().count() > max {
-        out = out.chars().take(max - 1).collect::<String>() + "…";
+        let mut cut = String::with_capacity(out.len());
+        let mut n = 0;
+        for g in out.graphemes(true) {
+            n += g.chars().count();
+            if n > max - 1 {
+                break;
+            }
+            cut.push_str(g);
+        }
+        out = cut + "…";
     }
     out
 }
@@ -217,6 +231,19 @@ mod tests {
             assert_eq!(name(&format!("ali{c}ce")), "alice", "{c:?}");
         }
         assert_eq!(fingerprint(b"k").len(), 16);
+    }
+
+    #[test]
+    fn emoji_in_names_stay_whole() {
+        for e in ["👨‍👩‍👧", "❤️", "🏳️‍🌈", "🏴\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}", "👍🏽", "🇩🇪"] {
+            assert_eq!(name(&format!("ann {e}")), format!("ann {e}"), "{e}");
+        }
+        // Not an emoji of Unicode's list: the joiners and selectors go, as from any name.
+        assert_eq!(name("a\u{200D}\u{FE0F}b"), "ab");
+        assert_eq!(name("😀\u{200D}\u{200D}😀"), "😀😀");
+        // A cut falls between graphemes, never inside an emoji.
+        let long = format!("{}👨‍👩‍👧", "x".repeat(NAME_MAX - 3));
+        assert_eq!(name(&long), format!("{}…", "x".repeat(NAME_MAX - 3)));
     }
 
     #[test]

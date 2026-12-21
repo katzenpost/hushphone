@@ -1,0 +1,167 @@
+import { Theme } from "../theme.slint";
+import { Emoji, EmojiItem } from "../globals.slint";
+
+// An emoji to press: one of the grid, or a tab. Putting an emoji in the draft is undone with
+// Backspace and sends nothing, so it acts at once rather than waiting for the control to settle.
+component EmojiKey {
+    in property <EmojiItem> item;
+    in property <length> size: 40px;
+    in property <relative-font-size> font-size: 1.5rem;
+    in property <bool> selected;
+    callback chosen();
+    callback hovered(bool);
+    width: size;
+    height: size;
+    accessible-role: button;
+    accessible-label: item.name;
+    accessible-action-default => { root.chosen(); }
+
+    Rectangle {
+        border-radius: Theme.radius-sm;
+        background: touch.pressed ? Theme.hover.darker(0.08) : touch.has-hover || root.selected ? Theme.hover : transparent;
+    }
+    if root.selected: Rectangle {
+        x: Theme.s2;
+        y: parent.height - 3px;
+        width: parent.width - 2 * Theme.s2;
+        height: 3px;
+        border-radius: 1.5px;
+        background: Theme.accent;
+    }
+    Text {
+        text: root.item.text;
+        color: Theme.text;
+        font-size: root.font-size;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.chosen(); }
+        changed has-hover => { root.hovered(self.has-hover); }
+    }
+}
+
+// The emoji picker, above the message field: a search by name, the skin tone, a tab for Recently
+// used and for each of Unicode's groups, and the grid of emoji. A press puts the emoji in the
+// draft at the cursor; the picker stays open for more.
+export component EmojiPicker inherits Rectangle {
+    callback chosen(string);
+    // The emoji under the pointer, named at the foot.
+    private property <string> pointed;
+    private property <length> cell: 40px;
+    private property <int> cols: max(1, floor((grid.width) / root.cell));
+    private property <[string]> tones: ["✋", "✋🏻", "✋🏼", "✋🏽", "✋🏾", "✋🏿"];
+    private property <[string]> tone-names: ["none", "light", "medium-light", "medium", "medium-dark", "dark"];
+
+    function browse() {
+        Emoji.browse();
+        grid.content-y = 0;
+    }
+
+    background: Theme.surface;
+    height: 320px;
+    accessible-role: groupbox;
+    accessible-label: "Emoji";
+
+    VerticalLayout {
+        padding: Theme.s2;
+        padding-bottom: 0;
+        spacing: Theme.s1;
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            Rectangle {
+                height: 36px;
+                horizontal-stretch: 1;
+                border-radius: 18px;
+                background: Theme.raised;
+                border-width: search.has-focus ? 2px : 0px;
+                border-color: Theme.focus-ring;
+                search := TextInput {
+                    x: Theme.s4;
+                    width: parent.width - 2 * Theme.s4;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    single-line: true;
+                    text <=> Emoji.search;
+                    color: Theme.text;
+                    font-size: Theme.fs-body;
+                    selection-background-color: Theme.accent-soft;
+                    selection-foreground-color: Theme.text;
+                    accessible-label: "Search emoji by name";
+                    edited => { root.browse(); }
+                }
+                if Emoji.search.is-empty: Text {
+                    x: Theme.s4;
+                    text: "Search emoji";
+                    color: Theme.text-faint;
+                    font-size: Theme.fs-body;
+                    vertical-alignment: center;
+                }
+            }
+            EmojiKey {
+                size: 36px;
+                font-size: 1.2rem;
+                item: { text: root.tones[Emoji.tone], name: "Skin tone: " + root.tone-names[Emoji.tone] };
+                chosen => {
+                    Emoji.tone = mod(Emoji.tone + 1, 6);
+                    root.browse();
+                }
+            }
+        }
+
+        HorizontalLayout {
+            alignment: space-between;
+            for g[i] in Emoji.groups: EmojiKey {
+                size: 34px;
+                font-size: 1.1rem;
+                item: g;
+                selected: Emoji.search.is-empty && Emoji.group == i;
+                chosen => {
+                    Emoji.group = i;
+                    Emoji.search = "";
+                    root.browse();
+                }
+            }
+        }
+
+        grid := Flickable {
+            vertical-stretch: 1;
+            content-height: ceil(Emoji.shown.length / root.cols) * root.cell;
+            for e[i] in Emoji.shown: EmojiKey {
+                x: mod(i, root.cols) * root.cell;
+                y: floor(i / root.cols) * root.cell;
+                size: root.cell;
+                item: e;
+                chosen => { root.chosen(e.text); }
+                hovered(on) => {
+                    if (on) { root.pointed = e.name; } else if (root.pointed == e.name) { root.pointed = ""; }
+                }
+            }
+            if Emoji.shown.length == 0: Text {
+                width: parent.width;
+                height: parent.height;
+                text: !Emoji.search.is-empty ? "No emoji is called that." : "The emoji you use show here.";
+                color: Theme.text-faint;
+                font-size: Theme.fs-small;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+
+        Text {
+            height: 22px;
+            text: root.pointed != "" ? root.pointed
+                : !Emoji.search.is-empty ? "Found by name"
+                : Emoji.groups.length > Emoji.group ? Emoji.groups[Emoji.group].name : "";
+            color: Theme.text-muted;
+            font-size: Theme.fs-small;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+    }
+}

@@ -521,7 +521,8 @@ export component MessageRow {
                             color: root.ink;
                             selection-background-color: root.line.mine ? #ffffff59 : Theme.accent.with-alpha(0.3);
                             selection-foreground-color: root.ink;
-                            font-size: Theme.fs-body;
+                            // One to three emoji alone are shown larger, as other messengers do.
+                            font-size: root.line.big ? 2.4rem : Theme.fs-body;
                             wrap: word-wrap;
                             init => {
                                 root.anchor = self.anchor-position-byte-offset;

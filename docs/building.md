@@ -7,7 +7,7 @@ the mesh and the mixnet. You need [Rust](https://rustup.rs) (rustup fetches the 
 itself) and:
 
 ```sh
-sudo apt install git pkg-config libasound2-dev libfontconfig-dev
+sudo apt install git pkg-config libasound2-dev libfontconfig-dev fonts-noto-color-emoji
 git clone https://github.com/katzenpost/hushphone && cd hushphone
 cargo run --release -- --transport reticulum --replica 162.220.11.225:4242
 ```
@@ -42,7 +42,8 @@ OSS) or `pkg_add rust`, and on OpenBSD `sysctl kern.audio.record=1` for the micr
 builds have no `--transport reticulum`. The BSDs have no abstract sockets, so set kpclientd's
 `[Listen.Unix]` `Address` to a path such as `"/tmp/katzenpost.sock"` and run hushphone with
 `--daemon /tmp/katzenpost.sock`. On HardenedBSD, whose PaX stops Mesa's JIT, run it with
-`SLINT_BACKEND=winit-software`.
+`SLINT_BACKEND=winit-software`. On FreeBSD and HardenedBSD, `pkg install noto-emoji` adds the font
+that draws emoji in colour.
 
 ## Transports
 

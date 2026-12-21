@@ -49,6 +49,8 @@ export struct LineItem {
     // A received voice clip not played yet.
     unplayed: bool,
     progress: float,
+    // One to three emoji and nothing else: shown larger.
+    big: bool,
     // First of a run of lines from the same sender: shows the name and avatar.
     first: bool,
     collapsed: bool,
@@ -220,6 +222,41 @@ export global Actions {
     callback pick-wallpaper();
     // Make this picture in the send directory the wallpaper.
     callback use-wallpaper(string);
+}
+
+// An emoji as the picker shows it, or a group of them as its tab does: the emoji and its name.
+export struct EmojiItem {
+    text: string,
+    name: string,
+}
+
+// A draft with an emoji put in, and the cursor's byte offset after it; 0 for no change, so that
+// the default, before the host serves the callbacks, changes nothing.
+export struct EmojiEdit {
+    text: string,
+    cursor: int,
+}
+
+// The emoji picker's list, from the host.
+export global Emoji {
+    // The tabs: Recently used, then Unicode's groups.
+    in property <[EmojiItem]> groups;
+    // The tab shown; and what the search field holds, which shows what it finds instead.
+    in-out property <int> group: 1;
+    in-out property <string> search;
+    // The skin tone: 0 for none, 1 to 5 light to dark.
+    in-out property <int> tone;
+    // The emoji of the tab or the search, in the tone.
+    in property <[EmojiItem]> shown;
+    // Fill shown again from group, search and tone.
+    callback browse();
+    // An emoji was put in the draft: it goes first in Recently used.
+    callback used(string);
+    // The draft with an emoji in place of the selection between two byte offsets.
+    pure callback insert(string, int, int, string) -> EmojiEdit;
+    // The draft with the `:name:` shortcode before the cursor's byte offset made its emoji; a
+    // cursor of 0 when there is none.
+    pure callback shortcode(string, int) -> EmojiEdit;
 }
 
 // The time the app has been running, from the host. Controls compare it when they are used, so a
