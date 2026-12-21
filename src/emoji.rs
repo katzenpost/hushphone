@@ -304,7 +304,7 @@ pub fn wire(ui: &crate::AppWindow, recent: impl Fn() -> Vec<String> + 'static, u
     });
     e.on_shortcode(|text, cursor| match shortcode(&text, cursor) {
         Some((text, cursor)) => EmojiEdit { text: text.into(), cursor: cursor as i32 },
-        None => EmojiEdit { text: SharedString::new(), cursor: -1 },
+        None => EmojiEdit { text: SharedString::new(), cursor: 0 },
     });
     // Recently used first, once there are some.
     e.set_group(if has_recent { 0 } else { 1 });

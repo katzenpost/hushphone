@@ -230,7 +230,8 @@ export struct EmojiItem {
     name: string,
 }
 
-// A draft with an emoji put in, and the cursor's byte offset after it; -1 for no change.
+// A draft with an emoji put in, and the cursor's byte offset after it; 0 for no change, so that
+// the default, before the host serves the callbacks, changes nothing.
 export struct EmojiEdit {
     text: string,
     cursor: int,
@@ -254,7 +255,7 @@ export global Emoji {
     // The draft with an emoji in place of the selection between two byte offsets.
     pure callback insert(string, int, int, string) -> EmojiEdit;
     // The draft with the `:name:` shortcode before the cursor's byte offset made its emoji; a
-    // cursor of -1 when there is none.
+    // cursor of 0 when there is none.
     pure callback shortcode(string, int) -> EmojiEdit;
 }
 

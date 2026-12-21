@@ -613,7 +613,7 @@ component Composer inherits Rectangle {
                             // A `:name:` shortcode just typed becomes its emoji.
                             edited => {
                                 let edit = Emoji.shortcode(self.text, self.cursor-position-byte-offset);
-                                if (edit.cursor >= 0) {
+                                if (edit.cursor > 0) {
                                     root.draft = edit.text;
                                     self.set-selection-offsets(edit.cursor, edit.cursor);
                                 }
