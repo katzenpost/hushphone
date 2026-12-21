@@ -69,10 +69,7 @@ pub fn name(s: &str) -> String {
 /// A message body: control characters other than newline and tab are shown as U+FFFD, and a
 /// body over [`BODY_MAX`] bytes is cut. Returns the text and whether it should start collapsed.
 pub fn body(s: &str) -> (String, bool) {
-    let mut out: String = s
-        .chars()
-        .map(|c| if c.is_control() && c != '\n' && c != '\t' { '\u{FFFD}' } else { c })
-        .collect();
+    let mut out = clean(s);
     if out.len() > BODY_MAX {
         let mut cut = BODY_MAX;
         while !out.is_char_boundary(cut) {
@@ -83,6 +80,31 @@ pub fn body(s: &str) -> (String, bool) {
     }
     let long = out.lines().count() > LINES_MAX;
     (breakable(&out), long)
+}
+
+fn clean(s: &str) -> String {
+    s.chars().map(|c| if c.is_control() && c != '\n' && c != '\t' { '\u{FFFD}' } else { c }).collect()
+}
+
+/// A message body as copied whole: as [`body`] shows it, but never cut, collapsed or broken up.
+pub fn copied(s: &str) -> String {
+    clean(s)
+}
+
+/// The part of a body as [`body`] shows it between byte offsets `a` and `b`, either way round,
+/// as copied: without the breaks [`body`] put in long words. Offsets past the end, or inside a
+/// character, are taken to the end or that character's start. None if nothing is selected.
+pub fn selection(shown: &str, a: i32, b: i32) -> Option<String> {
+    let at = |o: i32| {
+        let mut o = (o.max(0) as usize).min(shown.len());
+        while !shown.is_char_boundary(o) {
+            o -= 1;
+        }
+        o
+    };
+    let (from, to) = (at(a.min(b)), at(a.max(b)));
+    let out: String = shown[from..to].chars().filter(|&c| c != '\u{200B}').collect();
+    (!out.is_empty()).then_some(out)
 }
 
 /// A run of this many characters without a space gets a place to break, so that one long word
@@ -156,6 +178,22 @@ pub fn file_size(n: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_copy_is_the_text_as_written() {
+        let long = format!("see {}/x", "https://example.org/".repeat(3));
+        let (shown, _) = body(&long);
+        assert!(shown.contains('\u{200B}'), "a long word is broken up to show");
+        assert_eq!(selection(&shown, 0, shown.len() as i32).unwrap(), long, "but not when copied");
+        assert_eq!(selection(&shown, shown.len() as i32, 0).unwrap(), long, "either way round");
+        assert_eq!(selection(&shown, 0, 3).unwrap(), "see");
+        assert_eq!(selection(&shown, 2, 2), None);
+        assert_eq!(selection("héllo", 0, 2).unwrap(), "h", "inside a character goes to its start");
+        assert_eq!(selection("hi", -4, 99).unwrap(), "hi");
+        assert_eq!(copied("a\u{1b}b\n\tc"), "a\u{FFFD}b\n\tc");
+        let many = "line\n".repeat(LINES_MAX * 2);
+        assert_eq!(copied(&many), many, "a collapsed message is copied whole");
+    }
 
     #[test]
     fn rlo_cannot_reorder_a_file_name() {

@@ -473,6 +473,25 @@ fn wire(ui: &AppWindow) {
             }
         });
     });
+    // A message, or a part of one, on the clipboard: as a voucher code goes, kept out of
+    // clipboard history and previews, and emptied by the wipe. The row says it was copied.
+    a.on_copy_message(|id| {
+        with_app(|app| {
+            let text = app
+                .current
+                .as_ref()
+                .and_then(|c| app.chats.get(c))
+                .and_then(|c| c.lines.iter().find(|l| l.line.id as i32 == id))
+                .filter(|l| l.line.notice.is_none() && l.line.attachment.is_none())
+                .map(|l| text::copied(&l.line.text))
+                .filter(|t| !t.is_empty());
+            text.is_some_and(|t| app.copy(&t))
+        })
+        .unwrap_or(false)
+    });
+    a.on_copy_selection(|shown, from, to| {
+        with_app(|app| text::selection(&shown, from, to).is_some_and(|t| app.copy(&t))).unwrap_or(false)
+    });
     a.on_paste_code(|| {
         with_app(|_| effects::paste_text(&UserIntent::new()).unwrap_or_default())
             .unwrap_or_default()
@@ -545,6 +564,17 @@ impl App {
             s.set_notice(text.into());
             s.set_notice_error(error);
         });
+    }
+
+    /// Put `text` on the clipboard at the user's asking; says why if it couldn't.
+    fn copy(&self, text: &str) -> bool {
+        match effects::copy_text(&UserIntent::new(), text) {
+            Ok(()) => true,
+            Err(e) => {
+                self.notice(&format!("Couldn't copy: {e}"), true);
+                false
+            }
+        }
     }
 
     fn send(&self, c: Cmd) {

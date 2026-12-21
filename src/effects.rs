@@ -146,7 +146,7 @@ mod imp {
     pub fn copy_text(_: &UserIntent, text: &str) -> Result<(), String> {
         use arboard::SetExtLinux;
         let mut c = arboard::Clipboard::new().map_err(|e| e.to_string())?;
-        // A voucher code is a secret: clipboard managers are asked not to keep it.
+        // A voucher code or a message is a secret: clipboard managers are asked not to keep it.
         c.set().exclude_from_history().text(text.to_string()).map_err(|e| e.to_string())
     }
 
