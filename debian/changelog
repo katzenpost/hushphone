@@ -1,4 +1,4 @@
-hushphone (0.4.0) unstable; urgency=medium
+hushphone (0.3.8) unstable; urgency=medium
 
   * Colour themes, with Tokyo Night by default.
   * A wallpaper on every screen, the start screen too: a tinted diamonds pattern by default, or the Tokyo and Kabukicho night photos, or none, in Settings.
