@@ -1,3 +1,14 @@
+hushphone (0.4.0) unstable; urgency=medium
+
+  * Colour themes, with Tokyo Night by default.
+  * A wallpaper on every screen, the start screen too: a tinted diamonds pattern by default, or the Tokyo and Kabukicho night photos, or none, in Settings.
+  * Colour emoji everywhere, an emoji picker, and :shortcodes: in the message box.
+  * Copy a message, whole or in part.
+  * Long messages that wrap now show every line.
+  * Works with the newer Pigeonhole protocols used by katzenqt.
+
+ -- Katzenpost <packages@katzenpost.network>  Mon, 21 Dec 2026 23:22:10 +0000
+
 hushphone (0.3.7) unstable; urgency=medium
 
   * Linux: an Arch package on each release, and a Nix flake and PKGBUILD to build one.
