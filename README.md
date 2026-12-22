@@ -6,7 +6,7 @@ Mesh and mixnet members share groups through a bridge replica, and the groups ar
 katzenqt, jam, frank_chat and katzenrns use.
 
 <p>
-  <img src="docs/desktop.png" alt="hushphone on the Linux desktop, in the Tokyo Night theme over its night photo of Tokyo: a group with messages, a voice clip, a file and read receipts" width="640">
+  <img src="docs/desktop.png" alt="hushphone on the Linux desktop, in the Tokyo Night theme over its diamond pattern: a group with messages, a voice clip, a file and read receipts" width="640">
   <img src="docs/android.png" alt="hushphone on Android, in a group" width="210">
 </p>
 
@@ -111,6 +111,6 @@ in-memory Pigeonhole, the window and the seccomp sandbox. `tests/namenlos_intero
 against a live `kpclientd` and only when `HUSH_INTEROP` is set. AGPL-3.0-only; see
 [LICENSE](LICENSE).
 
-Tokyo Night's wallpaper is a photo of Tokyo Tower at night by Walkerssk, CC0, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Illuminated_buildings_and_Tokyo_Tower_at_night_-_Cityscape_in_Minato-ku,_Tokyo_(2017-03_by_Walkerssk_@Pixabay_2138168).jpg); see [ui/wallpapers/CREDITS.md](ui/wallpapers/CREDITS.md).
+The wallpaper photos are Tokyo Tower at night by Walkerssk, CC0, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Illuminated_buildings_and_Tokyo_Tower_at_night_-_Cityscape_in_Minato-ku,_Tokyo_(2017-03_by_Walkerssk_@Pixabay_2138168).jpg), and Kabukicho at night by Daniel Ramirez, CC BY 2.0, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Walking_around_Kabukicho,_Shinjuku_at_night._(29362470401).jpg); see [ui/wallpapers/CREDITS.md](ui/wallpapers/CREDITS.md).
 
 The emoji picker's names and groups are Unicode's [emoji-test.txt](https://unicode.org/Public/emoji/15.0/emoji-test.txt) (Emoji 15.0), under the [Unicode License v3](https://www.unicode.org/license.txt); see [src/emoji.txt](src/emoji.txt).

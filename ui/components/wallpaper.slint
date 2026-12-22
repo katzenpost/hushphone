@@ -1,11 +1,12 @@
-import { Theme, ThemePreference } from "../theme.slint";
+import { Theme } from "../theme.slint";
 
 // theme: the theme's own, the default; none: the theme's plain background; fill: the user's
 // picture, scaled and cropped to the area; tile: the user's picture repeated across it; pattern:
 // one of hushphone's own, in the theme's colours; photo: one of hushphone's photos, filling the area.
 export enum WallpaperKind { theme, none, fill, tile, pattern, photo }
 
-// What shows behind the messages; the host sets it from the settings.
+// What shows behind the messages, and on the start screen and while joining; the host sets it from
+// the settings.
 export global Wallpaper {
     in property <WallpaperKind> kind;
     // The user's picture, for fill and tile.
@@ -14,18 +15,17 @@ export global Wallpaper {
     in property <int> builtin;
     out property <[image]> patterns: [@image-url("../wallpapers/diamonds.svg")];
     // ui/wallpapers/CREDITS.md says whose they are.
-    out property <[image]> photos: [@image-url("../wallpapers/tokyo-night.jpg")];
-    // The theme's own: Tokyo Night has its photo; the other themes none yet.
-    out property <bool> theme-photo: Theme.preference == ThemePreference.tokyo-night;
-    // The photo shown, if one is: the one chosen, or the theme's own.
-    out property <bool> photo-shown: kind == WallpaperKind.photo || (kind == WallpaperKind.theme && theme-photo);
-    out property <image> photo: kind == WallpaperKind.photo ? photos[builtin] : photos[0];
+    out property <[image]> photos: [@image-url("../wallpapers/tokyo-night.jpg"), @image-url("../wallpapers/tokyo-kabukicho.jpg")];
+    // The theme's own, in every theme, is the first pattern in the theme's colours: quiet enough
+    // to read over. A photo shows only when one is chosen.
+    out property <bool> pattern-shown: kind == WallpaperKind.pattern || kind == WallpaperKind.theme;
+    out property <image> pattern: kind == WallpaperKind.pattern ? patterns[builtin] : patterns[0];
     // Text drawn straight on the background needs a solid shape of its own over a wallpaper.
-    out property <bool> shown: kind == WallpaperKind.theme ? theme-photo : kind != WallpaperKind.none;
+    out property <bool> shown: kind != WallpaperKind.none;
 }
 
-// The area behind the message list, at full strength: no dimming layer. Whatever is read on it
-// sits on a solid shape of its own.
+// The area behind the message list, the start screen, and the joining cards, at full strength: no
+// dimming layer. Whatever is read on it sits on a solid shape of its own.
 export component Backdrop inherits Rectangle {
     background: Theme.bg;
     clip: true;
@@ -36,10 +36,10 @@ export component Backdrop inherits Rectangle {
         image-fit: cover;
         accessible-role: none;
     }
-    if Wallpaper.photo-shown: Image {
+    if Wallpaper.kind == WallpaperKind.photo: Image {
         width: parent.width;
         height: parent.height;
-        source: Wallpaper.photo;
+        source: Wallpaper.photos[Wallpaper.builtin];
         image-fit: cover;
         accessible-role: none;
     }
@@ -52,10 +52,10 @@ export component Backdrop inherits Rectangle {
         accessible-role: none;
     }
     // A pattern is a mask, drawn faintly in the theme's accent so it suits every theme.
-    if Wallpaper.kind == WallpaperKind.pattern: Image {
+    if Wallpaper.pattern-shown: Image {
         width: parent.width;
         height: parent.height;
-        source: Wallpaper.patterns[Wallpaper.builtin];
+        source: Wallpaper.pattern;
         colorize: Theme.accent.with-alpha(0.12);
         horizontal-tiling: repeat;
         vertical-tiling: repeat;
