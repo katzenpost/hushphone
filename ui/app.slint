@@ -778,9 +778,8 @@ component VoucherCard inherits Card {
     }
 }
 
-// Over the wallpaper before a group is joined, like the start screen: each card is solid.
+// Over the wallpaper, like the messages and the start screen: each card is solid.
 component JoiningPanel inherits Backdrop {
-    welcome: true;
     callback cancel();
     // Each card is placed by hand at a known width, so its wrapped text is measured at that width.
     if AppState.minting: minting := Card {
@@ -1007,7 +1006,6 @@ component Conversation inherits Rectangle {
 // with none, the card is not drawn and it reads on the plain background. The card is placed by
 // hand at a known width, so its wrapped text is measured at that width.
 component Welcome inherits Backdrop {
-    welcome: true;
     callback start-group();
     Rectangle {
         width: min(600px, root.width - 2 * Theme.s4);
@@ -1015,8 +1013,8 @@ component Welcome inherits Backdrop {
         x: (root.width - self.width) / 2;
         y: max(Theme.s4, (root.height - self.height) / 2);
         border-radius: Theme.radius-lg;
-        background: Wallpaper.welcome-shown ? Theme.surface : transparent;
-        border-width: Wallpaper.welcome-shown ? 1px : 0;
+        background: Wallpaper.shown ? Theme.surface : transparent;
+        border-width: Wallpaper.shown ? 1px : 0;
         border-color: Theme.divider;
         lay := VerticalLayout {
             spacing: Theme.s4;

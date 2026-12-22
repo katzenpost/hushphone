@@ -58,7 +58,7 @@ pub const WALLPAPER: &str = "wallpaper.jpg";
 pub const PATTERNS: &[(&str, &str)] = &[("diamonds", "Diamonds")];
 
 /// The photos hushphone carries, likewise; `ui/wallpapers/CREDITS.md` says whose they are.
-pub const PHOTOS: &[(&str, &str)] = &[("tokyo-night", "Tokyo at night")];
+pub const PHOTOS: &[(&str, &str)] = &[("tokyo-night", "Tokyo at night"), ("kabukicho", "Kabukicho at night")];
 
 /// What shows behind the messages, kept as one name: `theme` (the theme's own, the default),
 /// `none`, `picture` (the user's, filling the area), `picture-tiled` (the user's, repeated), or a
@@ -66,7 +66,7 @@ pub const PHOTOS: &[(&str, &str)] = &[("tokyo-night", "Tokyo at night")];
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "String", into = "String")]
 pub enum WallpaperChoice {
-    /// The theme's own: Tokyo Night's photo; the plain background in the other themes.
+    /// The theme's own: the diamonds pattern in the theme's colours, in every theme.
     #[default]
     Theme,
     /// The theme's plain background, whatever the theme.
@@ -357,6 +357,7 @@ mod tests {
         let text = |w| toml::to_string(&Settings { wallpaper: w, ..Settings::default() }).unwrap();
         assert!(text(WallpaperChoice::Pattern(0)).contains("wallpaper = \"diamonds\""));
         assert!(text(WallpaperChoice::Photo(0)).contains("wallpaper = \"tokyo-night\""));
+        assert!(text(WallpaperChoice::Photo(1)).contains("wallpaper = \"kabukicho\""));
         assert!(text(WallpaperChoice::None).contains("wallpaper = \"none\""));
         // Settings lists the theme's own first, then none, and the user's picture only once there
         // is one.

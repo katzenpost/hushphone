@@ -108,7 +108,7 @@ fn text_over_a_wallpaper_is_on_a_solid_shape() {
     let t = ui.global::<Theme>();
     let themes: Vec<_> = t.get_choices().iter().collect();
     let mut bad = Vec::new();
-    // Each theme's look over the loud fill, to hold the photos to below.
+    // Each theme's look over the loud fill, to hold the diamonds and photos to below.
     let mut over_loud = Vec::new();
     for (kind, label) in [(WallpaperKind::Fill, "fill"), (WallpaperKind::Tile, "tile")] {
         w.set_kind(kind);
@@ -147,7 +147,7 @@ fn text_over_a_wallpaper_is_on_a_solid_shape() {
         }
     }
 
-    // Over the Tokyo photo, chosen or as Tokyo Night's own, every text looks as it does over the
+    // Over either photo, and over the theme's own diamonds, every text looks as it does over the
     // loud fill: nothing of either shows behind it.
     let mut held = |label: &str, theme, ui: &AppWindow| {
         let (_, found, loud_shot) = over_loud.iter().find(|(t, _, _)| *t == theme).unwrap();
@@ -167,21 +167,25 @@ fn text_over_a_wallpaper_is_on_a_solid_shape() {
         shot
     };
     w.set_kind(WallpaperKind::Photo);
-    w.set_builtin(0);
-    for &theme in &themes {
-        t.invoke_choose(theme);
-        settle(&ui);
-        assert!(w.get_shown());
-        held("photo", theme, &ui);
+    for photo in 0..w.get_photos().row_count() {
+        w.set_builtin(photo as i32);
+        for &theme in &themes {
+            t.invoke_choose(theme);
+            settle(&ui);
+            assert!(w.get_shown());
+            held(&format!("photo {photo}"), theme, &ui);
+        }
     }
-    // The theme's own: the photo in Tokyo Night, none in the others.
+    w.set_builtin(0);
+    // The theme's own: the diamonds, in every theme.
     w.set_kind(WallpaperKind::Theme);
     for &theme in &themes {
         t.invoke_choose(theme);
         settle(&ui);
-        assert_eq!(w.get_shown(), theme == ThemePreference::TokyoNight, "{theme:?}");
+        assert!(w.get_shown() && w.get_pattern_shown(), "{theme:?}");
+        let shot = held("theme", theme, &ui);
         if theme == ThemePreference::TokyoNight {
-            save(&held("theme", theme, &ui), "wallpaper-tokyo-night.png");
+            save(&shot, "wallpaper-tokyo-night.png");
         }
     }
 
@@ -201,7 +205,7 @@ fn text_over_a_wallpaper_is_on_a_solid_shape() {
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 
     // Settings, where it is chosen, for a look.
-    let names: Vec<slint::SharedString> = ["Theme's own", "None", "Diamonds", "Tokyo at night", "Your picture", "Your picture, repeated"].map(Into::into).to_vec();
+    let names: Vec<slint::SharedString> = ["Theme's own", "None", "Diamonds", "Tokyo at night", "Kabukicho at night", "Your picture", "Your picture, repeated"].map(Into::into).to_vec();
     st.set_wallpapers(ModelRc::new(VecModel::from(names)));
     st.set_wallpaper_index(0);
     w.set_kind(WallpaperKind::Theme);
@@ -213,7 +217,7 @@ fn text_over_a_wallpaper_is_on_a_solid_shape() {
 
 /// The start screen, with no group yet, shows the wallpaper too, and what it says sits on a solid
 /// shape: drawn over a loud fill in every theme, no pixel of it shows inside any text's bounds.
-/// The theme's own there is Tokyo Night's welcome photo, not its chat one; with none, the plain
+/// The theme's own, the diamonds, and the photos are held to the same; with none, the plain
 /// background as before.
 #[test]
 fn the_start_screen_is_over_the_wallpaper() {
@@ -233,8 +237,8 @@ fn the_start_screen_is_over_the_wallpaper() {
     let t = ui.global::<Theme>();
     let themes: Vec<_> = t.get_choices().iter().collect();
     let mut bad = Vec::new();
-    // Tokyo Night's look over the loud fill, to hold its welcome photo to below.
-    let mut tokyo = None;
+    // Each theme's look over the loud fill, to hold the diamonds and photos to below.
+    let mut over_loud = Vec::new();
     for (kind, label) in [(WallpaperKind::Fill, "fill"), (WallpaperKind::Tile, "tile")] {
         w.set_kind(kind);
         for &theme in &themes {
@@ -267,66 +271,60 @@ fn the_start_screen_is_over_the_wallpaper() {
             if theme == themes[0] {
                 save(&shot, &format!("start-{label}.png"));
             }
-            if kind == WallpaperKind::Fill && theme == ThemePreference::TokyoNight {
-                tokyo = Some((found, shot));
+            if kind == WallpaperKind::Fill {
+                over_loud.push((theme, found, shot));
             }
         }
     }
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 
-    // Tokyo Night's own welcome photo fills the start screen, and every text looks as it does over
-    // the loud fill: nothing of either shows behind it.
-    let (found, loud_shot) = tokyo.expect("Tokyo Night is a theme");
-    w.set_kind(WallpaperKind::Theme);
-    t.invoke_choose(ThemePreference::TokyoNight);
-    calm(&ui);
-    assert!(w.get_welcome_shown());
+    // The theme's own, the diamonds, fills the start screen in every theme, and every text looks
+    // as it does over the loud fill: nothing of either shows behind it. So do the photos, when one
+    // is chosen.
     let filled = || {
         ElementQuery::from_root(&ui).match_descendants().match_type_name("Image").find_all().into_iter().any(|e| {
             let (q, z) = (e.absolute_position(), e.size());
             q.x <= area.0 + 1.0 && q.y <= area.1 + 1.0 && z.width >= s.width - 1.0 && z.height >= s.height - 1.0
         })
     };
-    assert!(filled(), "Tokyo Night's welcome photo fills the start screen");
-    let own = ui.window().take_snapshot().unwrap();
     let px = |s: &SharedPixelBuffer<Rgba8Pixel>, x: usize, y: usize| s.as_slice()[y * s.width() as usize + x];
-    for (text, r) in &found {
-        let mut differ = 0;
-        for y in r.1.ceil() as usize..r.3.floor() as usize {
-            for x in r.0.ceil() as usize..r.2.floor() as usize {
-                differ += (px(&own, x, y) != px(&loud_shot, x, y)) as usize;
+    let mut held = |label: &str, theme| {
+        let (_, found, loud_shot) = over_loud.iter().find(|(t, _, _)| *t == theme).unwrap();
+        let shot = ui.window().take_snapshot().unwrap();
+        for (text, r) in found {
+            let mut differ = 0;
+            for y in r.1.ceil() as usize..r.3.floor() as usize {
+                for x in r.0.ceil() as usize..r.2.floor() as usize {
+                    differ += (px(&shot, x, y) != px(loud_shot, x, y)) as usize;
+                }
+            }
+            if differ > 0 {
+                bad.push(format!("{label}, {theme:?}: {text:?} differs in {differ} pixels from the same over another wallpaper"));
             }
         }
-        if differ > 0 {
-            bad.push(format!("welcome photo: {text:?} differs in {differ} pixels from the same over another wallpaper"));
+        shot
+    };
+    w.set_kind(WallpaperKind::Theme);
+    for &theme in &themes {
+        t.invoke_choose(theme);
+        calm(&ui);
+        assert!(w.get_shown() && w.get_pattern_shown(), "{theme:?}");
+        assert!(filled(), "{theme:?}: the diamonds fill the start screen");
+        let shot = held("theme", theme);
+        if theme == ThemePreference::TokyoNight {
+            save(&shot, "start-tokyo-night.png");
+        }
+    }
+    w.set_kind(WallpaperKind::Photo);
+    for photo in 0..w.get_photos().row_count() {
+        w.set_builtin(photo as i32);
+        for &theme in &themes {
+            t.invoke_choose(theme);
+            calm(&ui);
+            held(&format!("photo {photo}"), theme);
         }
     }
     assert!(bad.is_empty(), "{}", bad.join("\n"));
-    save(&own, "start-tokyo-night.png");
-
-    // It is not the chat's photo: with that one chosen, the start screen shows it instead.
-    w.set_kind(WallpaperKind::Photo);
-    w.set_builtin(0);
-    calm(&ui);
-    let chat = ui.window().take_snapshot().unwrap();
-    let mut differ = 0;
-    let mut all = 0;
-    for y in (area.1 as usize..area.3 as usize).step_by(8) {
-        for x in (area.0 as usize..area.2 as usize).step_by(8) {
-            all += 1;
-            differ += (px(&own, x, y) != px(&chat, x, y)) as usize;
-        }
-    }
-    assert!(differ * 2 > all, "the welcome photo differs from the chat's: {differ} of {all}");
-
-    // The other themes have no welcome photo of their own, nor a chat one: the plain background.
-    w.set_kind(WallpaperKind::Theme);
-    for &theme in themes.iter().filter(|&&t| t != ThemePreference::TokyoNight) {
-        t.invoke_choose(theme);
-        calm(&ui);
-        assert!(!w.get_welcome_shown(), "{theme:?}");
-        assert!(!filled(), "{theme:?}: no photo on the start screen");
-    }
 
     // Set to none, the plain background.
     w.set_kind(WallpaperKind::None);
@@ -490,22 +488,22 @@ fn screenshots() {
     }
     all.save(dir.join("themes.png")).unwrap();
     t.invoke_choose(themes[0]);
-    let names: Vec<slint::SharedString> = ["Theme's own", "None", "Diamonds", "Tokyo at night"].map(Into::into).to_vec();
+    let names: Vec<slint::SharedString> = ["Theme's own", "None", "Diamonds", "Tokyo at night", "Kabukicho at night"].map(Into::into).to_vec();
     st.set_wallpapers(ModelRc::new(VecModel::from(names)));
     st.set_wallpaper_index(0);
     ui.set_overlay(hushphone::Overlay::Settings);
     shot(&ui).save(dir.join("settings-theme.png")).unwrap();
-    // The same chat on a phone, to see how the photo crops when tall.
+    // The same chat on a phone.
     ui.set_overlay(hushphone::Overlay::None);
     ui.window().set_size(LogicalSize::new(400.0, 820.0));
     shot(&ui).save(dir.join("phone.png")).unwrap();
-    // The start screen before any group, over Tokyo Night's welcome photo, for docs/screenshots.
+    // The start screen before any group, over the diamonds, for docs/screenshots.
     ui.window().set_size(LogicalSize::new(1100.0, 720.0));
     st.set_current("".into());
     st.set_current_joined(false);
     st.set_chats(ModelRc::new(VecModel::<ChatItem>::default()));
     shot(&ui).save(dir.join("start.png")).unwrap();
-    // And joining a group, over the same photo.
+    // And joining a group, over the same.
     st.set_chats(ModelRc::new(VecModel::from(vec![chat("n", "neighbours", "", "", 0, 5)])));
     st.set_current("n".into());
     st.set_current_name("neighbours".into());

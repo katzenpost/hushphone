@@ -2,7 +2,7 @@
 
 ## tokyo-night.jpg
 
-Tokyo Tower and Minato at night, Tokyo Night's own wallpaper.
+Tokyo Tower and Minato at night, offered in Settings as "Tokyo at night".
 
 - Title: Illuminated buildings and Tokyo Tower at night - Cityscape in Minato-ku, Tokyo (2017-03 by Walkerssk @Pixabay 2138168)
 - Author: Walkerssk, from Slovakia (https://pixabay.com/en/users/Walkerssk-1409366/)
@@ -13,8 +13,7 @@ Tokyo Tower and Minato at night, Tokyo Night's own wallpaper.
 
 ## tokyo-kabukicho.jpg
 
-Kabukicho in Shinjuku at night, in the rain: Tokyo Night's own wallpaper before a group is joined,
-on the start screen and while joining.
+Kabukicho in Shinjuku at night, in the rain, offered in Settings as "Kabukicho at night".
 
 - Title: Walking around Kabukicho, Shinjuku at night. (29362470401)
 - Author: Daniel Ramirez, from Honolulu, USA (https://www.flickr.com/people/21442511@N08)

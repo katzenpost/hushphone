@@ -52,12 +52,10 @@
   theme applies as soon as it is chosen. Settings saved by an older version keep its light or dark;
   its "system" becomes Tokyo Night.
 - **Wallpaper**, in Settings, shows behind the messages, and on the start screen and while joining
-  a group. The theme's own is the default: Tokyo Night has a night photo of Tokyo Tower behind the
-  messages and one of Kabukicho at night before a group is joined, the other themes their plain
-  background. A wallpaper you choose shows in both places. You can also choose None (the plain
-  background everywhere, in every theme), Diamonds (a faint pattern in the theme's colours), Tokyo
-  at night (the Tokyo Tower photo, in any theme), or a picture of yours, filling the area or
-  repeated. Choose a picture… lists the pictures in `~/hushphone/send` on Linux and opens the
+  a group. The theme's own is the default: in every theme, a faint diamond pattern in the theme's
+  colours. You can also choose None (the plain background, in every theme), Diamonds (the same
+  pattern), two night photos, Tokyo at night (Tokyo Tower) and Kabukicho at night, or a picture of
+  yours, filling the area or repeated. Choose a picture… lists the pictures in `~/hushphone/send` on Linux and opens the
   system's picker on Android. hushphone keeps a copy at most 1920 pixels on its longer side,
   without its metadata, sealed with your settings; your original is not touched. Names and notices
   over a wallpaper sit on solid shapes, as the messages do, so they stay readable. A kept picture
